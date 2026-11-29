@@ -117,7 +117,12 @@ table.board tr.me td{color:var(--volt)}
 .tb{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:rgba(10,14,22,.42);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.78rem;color:rgba(255,255,255,.9);text-shadow:0 1px 2px #000}
 .tb.dn{background:rgba(255,214,10,.45);border-color:var(--volt)}
 #b_fire{border-color:rgba(255,90,100,.8);font-size:1rem}
-#b_aim.lock,#b_sprint.lock{background:rgba(56,225,255,.4);border-color:var(--cy)}
+#b_slide{font-size:.66rem;text-align:center;flex-direction:column;line-height:1.15}
+.modeBtn{display:flex;flex-direction:column;gap:.45rem;align-items:center;padding:1.2rem 2rem;min-width:13rem;font-size:1.35rem}
+.modeBtn small{font-size:.72rem;font-weight:600;font-style:normal;opacity:.75;line-height:1.4}
+#lockHint{position:absolute;left:50%;top:57%;transform:translateX(-50%);background:rgba(0,0,0,.72);border:1px solid var(--line);padding:.8rem 1.3rem;display:flex;flex-direction:column;gap:.3rem;align-items:center;text-align:center;pointer-events:none;font-size:.76rem;color:var(--mut);white-space:nowrap}
+#lockHint b{color:var(--volt);font-size:1.2rem;font-style:italic}
+#b_aim.lock,#b_sprint.lock,#b_slide.lock{background:rgba(56,225,255,.4);border-color:var(--cy)}
 body.notouch .tb{display:none}
 #hud.edit{background:rgba(0,0,0,.72);z-index:40}
 #hud.edit>*:not(.tb):not(#editbar){display:none}
@@ -140,12 +145,13 @@ body.notouch .tb{display:none}
   <div id="banner"></div>
   <div id="ammo"><div id="am_r"></div><b id="am_n">30</b><small id="am_m">/ 30</small><div id="slots" class="nohud"><button id="sl0" class="on">1 총</button><button id="sl1">2 칼</button></div></div>
   <div id="dead" hidden><h2>처치당함</h2><p id="dead_by"></p><p id="dead_t"></p></div>
+  <div id="lockHint" hidden><b>클릭하면 시작</b><span>마우스가 화면 가운데에 고정됩니다</span><span>WASD 이동 · Shift 달리기 · Ctrl 앉기 (걸으면서 누르면 슬라이딩) · Space 점프</span><span>좌클릭 발사 · 우클릭 조준 · R 재장전 · 1 총 · 2 칼 · Esc 일시정지</span></div>
   <div id="joy" hidden><div id="knob"></div></div>
   <div class="tb" id="b_fire" data-r="fire">발사</div>
   <div class="tb" id="b_aim" data-r="aim">조준</div>
   <div class="tb" id="b_reload" data-r="reload">장전</div>
   <div class="tb" id="b_jump" data-r="jump">점프</div>
-  <div class="tb" id="b_slide" data-r="slide">슬라이딩</div>
+  <div class="tb" id="b_slide" data-r="slide">앉기<br>슬라이딩</div>
   <div class="tb" id="b_swap" data-r="swap">총⇄칼</div>
   <div class="tb" id="b_sprint" data-r="sprint">달리기</div>
   <div id="editbar" class="nohud" hidden>
@@ -165,7 +171,7 @@ body.notouch .tb{display:none}
       <div class="tagline">슬라이드 · 점프 · 사격</div>
     </div>
     <div class="row">
-      <b id="nameLbl" style="font-size:1.15rem"></b><button class="btn sm" id="m_name">이름 변경</button>
+      <b id="nameLbl" style="font-size:1.15rem"></b><button class="btn sm" id="m_name">이름 변경</button><button class="btn sm" id="m_mode">조작</button>
       <span class="me"><span class="dot" id="netdot"></span>내 친구 코드 <b id="mytag"></b></span>
     </div>
     <div class="menuBtns">
@@ -175,6 +181,18 @@ body.notouch .tb{display:none}
       <button class="btn" id="m_friends">친구</button>
       <button class="btn" id="m_skin">무기 스킨</button>
       <button class="btn" id="m_set" style="grid-column:span 2">설정 · 키 구성</button>
+    </div>
+  </section>
+
+  <!-- device choice -->
+  <section class="scr panelScr" id="s_mode" hidden>
+    <div style="margin:auto;display:flex;flex-direction:column;gap:1.1rem;align-items:center;text-align:center">
+      <h2>어떤 기기로 플레이하나요?</h2>
+      <div class="row" style="justify-content:center">
+        <button class="btn modeBtn" id="mo_pc"><b>컴퓨터</b><small>키보드 + 마우스<br>마우스가 화면 가운데에 고정</small></button>
+        <button class="btn modeBtn" id="mo_mobile"><b>모바일</b><small>터치 조이스틱 + 화면 버튼<br>가로 화면</small></button>
+      </div>
+      <div class="hint">메뉴의 [조작] 버튼이나 설정에서 언제든 바꿀 수 있습니다.</div>
     </div>
   </section>
 
@@ -238,6 +256,7 @@ body.notouch .tb{display:none}
     <div class="cols">
       <div class="col">
         <div class="lab">조작</div>
+        <div class="opt"><span>조작 방식</span><div class="seg" id="st_mode"></div></div>
         <div class="opt"><span>시점 감도</span><input type="range" id="st_sens" min="0.3" max="2.5" step="0.05"></div>
         <div class="opt"><span>조준 중 감도</span><input type="range" id="st_ads" min="0.2" max="1" step="0.05"></div>
         <div class="opt"><span>조준 버튼</span><div class="seg" id="st_aim"></div></div>
@@ -298,14 +317,15 @@ const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode=n=>{let s='';for(let i=0;i<n;i++)s+=ALPHA[Math.random()*ALPHA.length|0];return s};
 
 /* ================= settings ================= */
-const DEF_KEYS={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',slide:'KeyC',reload:'KeyR',fire:'Mouse0',aim:'Mouse2',gun:'Digit1',knife:'Digit2'};
-const KEY_LABEL={fwd:'앞으로',back:'뒤로',left:'왼쪽',right:'오른쪽',jump:'점프',sprint:'달리기',slide:'슬라이딩',reload:'재장전',fire:'발사 / 칼 휘두르기',aim:'조준',gun:'총 들기',knife:'칼 들기'};
+const DEF_KEYS={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',slide:'ControlLeft',reload:'KeyR',fire:'Mouse0',aim:'Mouse2',gun:'Digit1',knife:'Digit2'};
+const KEY_LABEL={fwd:'앞으로',back:'뒤로',left:'왼쪽',right:'오른쪽',jump:'점프',sprint:'달리기',slide:'앉기 / 슬라이딩',reload:'재장전',fire:'발사 / 칼 휘두르기',aim:'조준',gun:'총 들기',knife:'칼 들기'};
 const DEF_LAYOUT={fire:{x:85,y:58,s:1},aim:{x:94,y:33,s:1},reload:{x:81,y:30,s:1},jump:{x:94,y:82,s:1},slide:{x:74,y:84,s:1},swap:{x:71,y:55,s:1},sprint:{x:33,y:72,s:1}};
 const BASE_SIZE={fire:25,aim:16,reload:15,jump:17,slide:17,swap:14,sprint:14};
 const S=Object.assign({name:'',sens:1,adsSens:.55,vol:.7,music:.5,skin:0,autoFire:false,aimToggle:true,tag:'',friends:[]},LS.get('settings',{}));
 S.keys=Object.assign({},DEF_KEYS,S.keys||{});
 S.layout=Object.assign(JSON.parse(JSON.stringify(DEF_LAYOUT)),S.layout||{});
-if(S.cfgVer!==2){S.keys=Object.assign({},DEF_KEYS);S.layout=JSON.parse(JSON.stringify(DEF_LAYOUT));S.cfgVer=2}
+if(!(S.cfgVer>=2)){S.keys=Object.assign({},DEF_KEYS);S.layout=JSON.parse(JSON.stringify(DEF_LAYOUT));S.cfgVer=3}
+if(S.cfgVer===2){if(S.keys.slide==='KeyC')S.keys.slide='ControlLeft';S.cfgVer=3}
 for(const r in S.layout)if(!DEF_LAYOUT[r])delete S.layout[r];
 for(const a in S.keys)if(!DEF_KEYS[a])delete S.keys[a];
 if(!S.tag)S.tag=genCode(6);
@@ -811,7 +831,7 @@ const Net={mode:'solo',myId:'p0',roomPeer:null,conns:{},hostConn:null,code:'',se
 const isHost=()=>Net.mode!=='client';
 const P={x:0,y:0,z:0,vx:0,vy:0,vz:0,onGround:false,h:1.8,blocked:false,yaw:0,pitch:0,recoil:0,ammo:30,reloadT:0,fireCd:0,bloom:0,ads:0,
   slideT:0,slideCd:0,crouch:false,eye:1.6,bob:0,kick:0,flashT:0,vigor:0,knifeT:0,knifeHit:true,wpn:0,swapT:0,sprA:0,sprint:false};
-const I={mx:0,my:0,fire:false,aim:false,jumpQ:false,slideQ:false,reloadQ:false,sprint:false};
+const I={mx:0,my:0,fire:false,aim:false,jumpQ:false,slideQ:false,reloadQ:false,sprint:false,duck:false};
 const me=()=>G.ents[Net.myId];
 
 function addEnt(r){
@@ -862,7 +882,7 @@ function handle(m){
     e.alive=true;e.hp=100;e.x=e.rx=m.x;e.y=e.ry=m.y;e.z=e.rz=m.z;e.yaw=e.ryaw=m.yaw;e.init=true;e.lastHurt=-99;e.wpn=0;e.vx=e.vy=e.vz=0;e.px=m.x;e.pz=m.z;
     if(e.ai){e.ai.tg=null;e.ai.wp=null;e.ai.ammo=30;e.ai.reload=0}
     if(m.id===Net.myId){
-      P.x=m.x;P.y=m.y;P.z=m.z;P.vx=P.vy=P.vz=0;P.yaw=m.yaw;P.pitch=0;P.recoil=0;P.ammo=30;P.reloadT=0;P.slideT=0;P.h=1.8;P.crouch=false;P.bloom=0;P.vigor=0;P.knifeT=0;P.wpn=0;P.swapT=0;I.sprint=false;$('b_sprint').classList.remove('lock');
+      P.x=m.x;P.y=m.y;P.z=m.z;P.vx=P.vy=P.vz=0;P.yaw=m.yaw;P.pitch=0;P.recoil=0;P.ammo=30;P.reloadT=0;P.slideT=0;P.h=1.8;P.crouch=false;P.bloom=0;P.vigor=0;P.knifeT=0;P.wpn=0;P.swapT=0;I.sprint=false;$('b_sprint').classList.remove('lock');I.duck=false;$('b_slide').classList.remove('lock');
       I.aim=false;$('b_aim').classList.remove('lock');$('dead').hidden=true;
     }
     break}
@@ -1063,7 +1083,7 @@ function knifeStrike(){
 function shoot(){
   P.ammo--;P.fireCd=.1;
   const mv=Math.hypot(P.vx,P.vz)/6.6;
-  const sp=(.004+P.bloom+mv*.012)*(1-.85*P.ads)+(P.onGround?0:.03);
+  const sp=(.004+P.bloom+mv*.012)*(1-.85*P.ads)*(P.crouch?.6:1)+(P.onGround?0:.03);
   P.bloom=Math.min(.045,P.bloom+.007);
   const yaw=P.yaw+rnd(-sp,sp),pit=P.pitch+P.recoil+rnd(-sp,sp),cp=Math.cos(pit);
   const dx=-Math.sin(yaw)*cp,dy=Math.sin(pit),dz=-Math.cos(yaw)*cp,ox=P.x,oy=P.y+P.eye,oz=P.z;
@@ -1101,12 +1121,13 @@ function updatePlayer(dt){
   else if(mag>.1){const cur=Math.hypot(P.vx,P.vz),cap=Math.max(cur,speed);P.vx+=wx*16*dt;P.vz+=wz*16*dt;const n=Math.hypot(P.vx,P.vz);if(n>cap){P.vx*=cap/n;P.vz*=cap/n}}
   if(I.jumpQ&&P.onGround){P.vy=8;P.onGround=false;if(P.slideT>0){P.slideT=0;P.slideCd=.5}SFX.jump()}
   I.jumpQ=I.slideQ=false;
-  if(P.slideT>0){P.h=1;P.crouch=false}
-  else if(P.h<1.8){if(!hitsWorld(P.x,P.y,P.z,1.8)){P.h=1.8;P.crouch=false}else P.crouch=true}
+  const tgtH=P.slideT>0?1:I.duck?1.2:1.8;
+  if(tgtH<=P.h)P.h=tgtH;else if(!hitsWorld(P.x,P.y,P.z,tgtH))P.h=tgtH;else if(P.h<1.2&&!hitsWorld(P.x,P.y,P.z,1.2))P.h=1.2;
+  P.crouch=P.slideT<=0&&P.h<1.5;
   moveActor(P,dt);
   if(doPads(P))SFX.pad();
   if(P.y<(W.def.killY||-25)){sendHit(Net.myId,999,false);P.vy=0}
-  P.eye+=((P.h<1.5?.78:1.6)-P.eye)*(1-Math.exp(-14*dt));
+  P.eye+=((P.h<1.1?.78:P.h<1.5?1.05:1.6)-P.eye)*(1-Math.exp(-14*dt));
   // weapon
   P.fireCd-=dt;P.bloom*=Math.exp(-5*dt);P.recoil*=Math.exp(-7*dt);
   if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0)P.ammo=30}
@@ -1174,6 +1195,7 @@ function updateHud(dt){
   const cr=$('cross');cr.style.setProperty('--g',gap.toFixed(1)+'px');cr.style.opacity=(1-P.ads)*(e.alive?1:0);
   P.vigor=Math.max(0,P.vigor-dt*.9);$('vig').style.opacity=Math.max(P.vigor,e.alive&&e.hp<35?.35:0);
   if(hitT>0){hitT-=dt;if(hitT<=0)$('hitm').style.opacity=0}
+  const lh=S.mode==='pc'&&document.pointerLockElement!==hud&&!G.paused&&!TEST;if(hudC.lh!==lh){hudC.lh=lh;$('lockHint').hidden=!lh}
 }
 
 /* ================= input ================= */
@@ -1183,10 +1205,10 @@ function press(role,down){
   const el=$('b_'+role);if(el)el.classList.toggle('dn',down);
   if(role==='fire')I.fire=down;
   else if(role==='aim'){if(S.aimToggle){if(down){I.aim=!I.aim;$('b_aim').classList.toggle('lock',I.aim)}}else I.aim=down}
-  else if(role==='sprint'){if(down){I.sprint=!I.sprint;if(I.sprint){I.aim=false;$('b_aim').classList.remove('lock')}$('b_sprint').classList.toggle('lock',I.sprint)}}
-  else if(down){if(role==='swap')selectWpn(1-P.wpn);else if(role==='gun')selectWpn(0);else if(role==='knife')selectWpn(1);else if(role==='jump')I.jumpQ=true;else if(role==='slide')I.slideQ=true;else if(role==='reload')I.reloadQ=true}
+  else if(role==='sprint'){if(down){I.sprint=!I.sprint;if(I.sprint){I.aim=false;$('b_aim').classList.remove('lock');I.duck=false;$('b_slide').classList.remove('lock')}$('b_sprint').classList.toggle('lock',I.sprint)}}
+  else if(down){if(role==='swap')selectWpn(1-P.wpn);else if(role==='gun')selectWpn(0);else if(role==='knife')selectWpn(1);else if(role==='jump')I.jumpQ=true;else if(role==='slide'){if(Math.hypot(I.mx,I.my)>.3){I.slideQ=true;I.duck=false}else I.duck=!I.duck;$('b_slide').classList.toggle('lock',I.duck)}else if(role==='reload')I.reloadQ=true}
 }
-function releaseAll(){for(const id in touches)delete touches[id];joyId=null;$('joy').hidden=true;I.mx=I.my=0;I.fire=false;for(const k in kb)kb[k]=false;
+function releaseAll(){for(const id in touches)delete touches[id];joyId=null;$('joy').hidden=true;I.mx=I.my=0;I.fire=false;I.duck=false;$('b_slide').classList.remove('lock');for(const k in kb)kb[k]=false;
   document.querySelectorAll('.tb.dn').forEach(e=>e.classList.remove('dn'))}
 function applyLook(dx,dy,scale){
   const k=.0052*S.sens*(scale||1)*(1-P.ads*(1-S.adsSens));
@@ -1221,11 +1243,25 @@ function touchEnd(ev){
 hud.addEventListener('touchend',touchEnd);hud.addEventListener('touchcancel',touchEnd);
 
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-if(!isTouch)document.body.classList.add('notouch');
+function setMode(m){S.mode=m;save();document.body.classList.toggle('notouch',m==='pc');$('m_mode').textContent='조작: '+(m==='pc'?'컴퓨터':'모바일')}
+function requestLock(){
+  if(S.mode!=='pc'||G.state!=='play')return;
+  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen().then(()=>{if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock().catch(()=>{})}).catch(()=>{})}}catch(e){}
+  try{const p=hud.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+let lastUnlock=0;
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement)return;
+  lastUnlock=performance.now();releaseAll();
+  if(S.mode==='pc'&&G.state==='play'&&!G.paused&&!editMode&&curScr==null)togglePause();
+});
+addEventListener('beforeunload',ev=>{if(G.state==='play'&&!TEST){ev.preventDefault();ev.returnValue=''}});
 function keyAct(code,down){
   for(const a in S.keys)if(S.keys[a]===code){
     if(a==='fwd'||a==='back'||a==='left'||a==='right'||a==='sprint')kb[a]=down;
     else if(a==='aim')I.aim=down;
+    else if(a==='slide'){I.duck=down;if(down&&(kb.fwd||kb.back||kb.left||kb.right))I.slideQ=true}
     else press(a,down);
     return true}
   return false;
@@ -1233,14 +1269,15 @@ function keyAct(code,down){
 addEventListener('keydown',ev=>{
   if(rebinding){ev.preventDefault();if(ev.code!=='Escape'){S.keys[rebinding]=ev.code;save()}rebinding=null;renderKeys();return}
   if(ev.target.tagName==='INPUT')return;
-  if(G.state==='play'){if(ev.code==='Escape'||ev.code==='KeyP'){togglePause();return}if(!ev.repeat&&keyAct(ev.code,true))ev.preventDefault();else if(ev.repeat)ev.preventDefault()}
+  if(G.state==='play'){if(ev.ctrlKey||ev.metaKey)ev.preventDefault();
+    if(ev.code==='Escape'||ev.code==='KeyP'){if(ev.code==='Escape'&&performance.now()-lastUnlock<400)return;togglePause();return}if(!ev.repeat&&keyAct(ev.code,true))ev.preventDefault();else if(ev.repeat)ev.preventDefault()}
 });
 addEventListener('keyup',ev=>{if(G.state==='play')keyAct(ev.code,false)});
 hud.addEventListener('mousedown',ev=>{
-  if(editMode||isTouch&&!document.pointerLockElement)return;if(ev.target.closest('.nohud'))return;
-  audioInit();
-  if(!document.pointerLockElement&&hud.requestPointerLock){try{hud.requestPointerLock()}catch(e){}}
-  keyAct('Mouse'+ev.button,true);ev.preventDefault();
+  if(editMode||S.mode!=='pc'||G.state!=='play')return;if(ev.target.closest('.nohud'))return;
+  audioInit();ev.preventDefault();
+  if(document.pointerLockElement!==hud){requestLock();return}
+  keyAct('Mouse'+ev.button,true);
 });
 addEventListener('mouseup',ev=>{if(G.state==='play')keyAct('Mouse'+ev.button,false)});
 addEventListener('mousemove',ev=>{if(document.pointerLockElement===hud&&G.state==='play')applyLook(ev.movementX,ev.movementY,.45)});
@@ -1358,11 +1395,15 @@ function leaveRoom(msg){
 }
 function togglePause(){
   if(G.state!=='play')return;
-  if(curScr==='s_pause'||curScr==='s_settings'){showScr(null);G.paused=false;return}
+  if(curScr==='s_pause'||curScr==='s_settings'){showScr(null);G.paused=false;requestLock();return}
   G.paused=true;releaseAll();if(document.exitPointerLock)document.exitPointerLock();
   $('p_board').innerHTML=boardHtml(boardRows());showScr('s_pause');
 }
 $('pauseBtn').onclick=togglePause;
+$('m_mode').onclick=()=>{SFX.ui();showScr('s_mode')};
+$('mo_pc').onclick=()=>{audioInit();setMode('pc');showScr('s_menu')};
+$('mo_mobile').onclick=()=>{audioInit();setMode('mobile');showScr('s_menu')};
+$(isTouch?'mo_mobile':'mo_pc').classList.add('pri');
 $('sl0').onclick=()=>selectWpn(0);$('sl1').onclick=()=>selectWpn(1);$('p_resume').onclick=togglePause;
 $('p_leave').onclick=()=>leaveRoom();
 $('p_set').onclick=()=>openSettings('s_pause');
@@ -1389,6 +1430,8 @@ $('j_go').onclick=()=>joinRoom($('in_code').value.trim().toUpperCase());
 function openSettings(from){backTo=from;showScr('s_settings');
   $('st_sens').value=S.sens;$('st_ads').value=S.adsSens;$('st_vol').value=S.vol;$('st_mus').value=S.music;renderSet();renderKeys()}
 function renderSet(){
+  seg($('st_mode'),[['pc','컴퓨터'],['mobile','모바일']],S.mode,v=>{setMode(v);renderSet()});
+  $('st_layout').hidden=S.mode==='pc';
   seg($('st_aim'),[[true,'누르면 전환'],[false,'누르는 동안']],S.aimToggle,v=>{S.aimToggle=v;save();renderSet()});
   seg($('st_auto'),[[false,'끔'],[true,'켬']],S.autoFire,v=>{S.autoFire=v;save();renderSet()});
 }
@@ -1592,7 +1635,7 @@ window.vaBack=function(){
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(G.state==='play'&&Net.mode==='solo'&&!G.paused)togglePause()}});
 
-loadMap(0);showScr('s_menu');initMyPeer();setInterval(netDot,2000);
+loadMap(0);if(S.mode)setMode(S.mode);else $('m_mode').textContent='조작 선택';showScr(S.mode?'s_menu':'s_mode');initMyPeer();setInterval(netDot,2000);
 requestAnimationFrame(frame);
 
 if(TEST){setTimeout(()=>{
