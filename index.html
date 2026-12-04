@@ -338,6 +338,8 @@ const $=id=>document.getElementById(id);
 const ERRS=[];
 window.onerror=(m,s,l,c)=>{ERRS.push(m+' @'+l+':'+c);$('err').textContent=ERRS.slice(-4).join('\n')};
 const TEST=/[?&]test/.test(location.search);
+/* CrazyGames 포털 안(iframe)에서 실행될 때만 CrazyGames SDK 사용. 그 안에서는 애드센스를 끄고 CrazyGames 광고만 씀 */
+const CG=!TEST&&location.host!=='appassets.androidplatform.net'&&(window.top!==window||/[?&]cg\b/.test(location.search));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const angDiff=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
@@ -973,7 +975,7 @@ function onStart(m){
   for(const r of m.roster)addEnt(r);
   G.state='play';G.paused=false;G.timeLeft=m.tl||300;G.now=0;G.snapT=0;G.stT=0;Net.lastRx=performance.now();
   $('feed').innerHTML='';$('banner').innerHTML='';$('dead').hidden=true;
-  showScr(null);$('hud').hidden=false;gun.visible=true;knife.visible=false;
+  showScr(null);$('hud').hidden=false;gun.visible=true;knife.visible=false;cgPlay(true);
   I.fire=false;I.aim=false;P.ads=0;P.y=-200;
   $('sc_g').textContent='/ '+G.cfg.goal;
   banner(MAPS[G.cfg.map].name,'big');
@@ -1010,7 +1012,7 @@ function boardHtml(rows){
 }
 function onEnd(m){
   for(const b of m.b){const e=G.ents[b[0]];if(e){e.k=b[1];e.d=b[2]}}
-  G.state='result';$('hud').hidden=true;gun.visible=knife.visible=false;releaseAll();if(document.exitPointerLock)document.exitPointerLock();
+  G.state='result';cgPlay(false);$('hud').hidden=true;gun.visible=knife.visible=false;releaseAll();if(document.exitPointerLock)document.exitPointerLock();
   const rows=boardRows();let win;
   if(isTeam()){const s0=teamScore(0),s1=teamScore(1),mt=(me()||{team:0}).team;win=mt===0?s0>s1:s1>s0;
     $('r_title').innerHTML=s0===s1?'무승부 · 블루 '+s0+' : '+s1+' 레드':(win?'<span style="color:var(--volt)">팀 승리!</span> ':'팀 패배 · ')+'블루 '+s0+' : '+s1+' 레드'}
@@ -1513,14 +1515,14 @@ function leaveRoom(msg){
   if(Net.roomPeer){try{Net.roomPeer.destroy()}catch(e){}Net.roomPeer=null}
   if(Net.hostConn){const c=Net.hostConn;Net.hostConn=null;try{c.close()}catch(e){}}
   Net.conns={};Net.mode='solo';Net.myId='p0';Net.code='';Net.mm=null;Net.mmCount=0;
-  G.state='menu';G.paused=false;hud.hidden=true;gun.visible=knife.visible=false;clearEnts();releaseAll();
+  G.state='menu';G.paused=false;cgPlay(false);hud.hidden=true;gun.visible=knife.visible=false;clearEnts();releaseAll();
   if(document.exitPointerLock)document.exitPointerLock();
   showScr('s_menu');if(msg)toast(msg);
 }
 function togglePause(){
   if(G.state!=='play')return;
-  if(curScr==='s_pause'||curScr==='s_settings'){showScr(null);G.paused=false;requestLock();return}
-  G.paused=true;releaseAll();if(document.exitPointerLock)document.exitPointerLock();
+  if(curScr==='s_pause'||curScr==='s_settings'){showScr(null);G.paused=false;cgPlay(true);requestLock();return}
+  G.paused=true;cgPlay(false);releaseAll();if(document.exitPointerLock)document.exitPointerLock();
   $('p_board').innerHTML=boardHtml(boardRows());showScr('s_pause');
 }
 $('pauseBtn').onclick=togglePause;
@@ -1534,8 +1536,8 @@ $('p_set').onclick=()=>openSettings('s_pause');
 $('p_skin').onclick=()=>{SFX.ui();backTo='s_pause';showScr('s_skins');renderSkins()};
 $('sk_try').onclick=()=>{audioInit();SFX.ui();Net.mode='solo';Net.mm=null;Net.myId='p0';G.roster=[myRosterEntry()];
   G.cfg={map:0,bots:4,goal:9999,diff:0,mode:'ffa',practice:true};startMatch()};
-$('r_menu').onclick=()=>leaveRoom();
-$('r_again').onclick=()=>{if(Net.mode==='solo')startMatch();else emit({t:'lobby'})};
+$('r_menu').onclick=()=>cgAd(()=>leaveRoom());
+$('r_again').onclick=()=>{if(Net.mode==='solo')cgAd(()=>{if(G.state==='result')startMatch()});else emit({t:'lobby'})};
 
 // menu
 $('nameLbl').textContent=S.name;$('mytag').textContent=S.tag;$('mytag2').textContent=S.tag;
@@ -1585,7 +1587,34 @@ const PFX='voltarena1-';
 let myPeer=null,idFail=0;const pend={};
 function netDot(){$('netdot').classList.toggle('on',!!(myPeer&&myPeer.open))}
 var adReady=false;const adDone={};
+/* ---- CrazyGames SDK v3 ---- */
+let cgSDK=null,cgOn=false,cgPlaying=false,cgLastAd=0,cgBusy=false;
+function initCG(){
+  if(!CG)return;
+  const s=document.createElement('script');s.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+  s.onload=()=>{try{const sdk=window.CrazyGames&&window.CrazyGames.SDK;if(!sdk)return;
+    Promise.resolve(sdk.init()).then(()=>{cgSDK=sdk;cgOn=sdk.environment!=='disabled';
+      try{sdk.game.loadingStop()}catch(e){}if(G.state==='play'&&!G.paused){cgPlaying=false;cgPlay(true)}}).catch(()=>{})}catch(e){}};
+  document.head.appendChild(s);
+}
+function cgPlay(on){
+  if(!cgOn||cgPlaying===on)return;cgPlaying=on;
+  try{on?cgSDK.game.gameplayStart():cgSDK.game.gameplayStop()}catch(e){}
+}
+function cgMute(m){
+  if(!AC)return;
+  try{master.gain.value=m?0:S.vol;musicGain.gain.value=m?0:S.music*.6}catch(e){}
+}
+/* 판이 끝나고 다음 화면으로 넘어갈 때만 광고. 3분에 한 번 이하 */
+function cgAd(next){
+  if(!cgOn||cgBusy||performance.now()-cgLastAd<180000){next();return}
+  cgBusy=true;let done=false;
+  const fin=()=>{if(done)return;done=true;cgBusy=false;cgLastAd=performance.now();cgMute(false);next()};
+  try{cgSDK.ad.requestAd('midgame',{adStarted:()=>cgMute(true),adFinished:fin,adError:fin})}catch(e){fin()}
+  setTimeout(fin,60000);
+}
 function initAds(){
+  if(CG)return;
   if(!ADS.client||!ADS.slot||location.host==='appassets.androidplatform.net'||TEST)return;
   const s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';
   s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(ADS.client);document.head.appendChild(s);
@@ -1844,7 +1873,7 @@ window.vaBack=function(){
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();if(G.state==='play'&&Net.mode==='solo'&&!G.paused)togglePause()}});
 
-loadMap(0);if(S.mode)setMode(S.mode);else $('m_mode').textContent='조작 선택';showScr(S.mode?'s_menu':'s_mode');initMyPeer();initAds();
+loadMap(0);if(S.mode)setMode(S.mode);else $('m_mode').textContent='조작 선택';showScr(S.mode?'s_menu':'s_mode');initMyPeer();initCG();initAds();
 const MMT=(/[?&]mmtest=(\w+)/.exec(location.search)||[])[1];
 if(MMT){S.name='T'+S.tag.slice(0,3);const go=()=>{if(myPeer&&myPeer.open){mmTries=0;mmStart(MMT)}else setTimeout(go,300)};setTimeout(go,300);
   setTimeout(()=>{const pre=document.createElement('pre');pre.id='mmout';
