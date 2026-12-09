@@ -164,7 +164,7 @@ body.notouch .tb{display:none}
   <div id="banner"></div>
   <div id="ammo"><div id="am_r"></div><b id="am_n">30</b><small id="am_m">/ 30</small><div id="slots" class="nohud"><button id="sl0" class="on">1 총</button><button id="sl1">2 칼</button></div></div>
   <div id="dead" hidden><h2>처치당함</h2><p id="dead_by"></p><p id="dead_t"></p></div>
-  <div id="lockHint" hidden><b>클릭하면 시작</b><span>마우스가 화면 가운데에 고정됩니다</span><span>WASD 이동 · Shift 달리기 · Ctrl 앉기 (걸으면서 누르면 슬라이딩) · Space 점프</span><span>좌클릭 발사 · 우클릭 조준 · R 재장전 · 1 총 · 2 칼 · Esc 일시정지</span><span>스킬: Q 대시 · E 나노 힐 · F 리콘 스캔 · 슬라이딩 중 Space = 슬라이드 점프</span></div>
+  <div id="lockHint" hidden><b>클릭하면 시작</b><span>마우스가 화면 가운데에 고정됩니다</span><span>WASD 이동 · Shift 달리기 · Ctrl 앉기 (걸으면서 누르면 슬라이딩) · Space 점프</span><span>좌클릭 발사 · 우클릭 조준 · R 재장전 · 1 총 · 2 칼 · Esc 일시정지</span><span>스킬: Q 대시 · E 나노 힐 · F 리콘 스캔 · 슬라이딩 중 Space = 슬라이드 점프</span><span>F11 전체 화면 켜기 / 끄기</span></div>
   <div id="joy" hidden><div id="knob"></div></div>
   <div class="tb" id="b_fire" data-r="fire">발사</div>
   <div class="tb" id="b_aim" data-r="aim">조준</div>
@@ -1702,9 +1702,13 @@ const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 function setMode(m){S.mode=m;save();document.body.classList.toggle('notouch',m==='pc');$('m_mode').textContent='조작: '+(m==='pc'?'컴퓨터':'모바일')}
 function requestLock(){
   if(S.mode!=='pc'||G.state!=='play')return;
-  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+  try{if(S.fs!==false&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
     document.documentElement.requestFullscreen().then(()=>{if(navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock().catch(()=>{})}).catch(()=>{})}}catch(e){}
   try{const p=hud.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+function toggleFs(){
+  if(document.fullscreenElement){S.fs=false;save();try{if(navigator.keyboard&&navigator.keyboard.unlock)navigator.keyboard.unlock()}catch(e){}document.exitFullscreen().catch(()=>{});toast('전체 화면 끔 (F11로 다시 켜기)')}
+  else{S.fs=true;save();try{document.documentElement.requestFullscreen().then(()=>{if(G.state==='play'&&navigator.keyboard&&navigator.keyboard.lock)navigator.keyboard.lock().catch(()=>{})}).catch(()=>{})}catch(e){}}
 }
 let lastUnlock=0;
 document.addEventListener('pointerlockchange',()=>{
@@ -1724,6 +1728,7 @@ function keyAct(code,down){
 }
 addEventListener('keydown',ev=>{
   if(rebinding){ev.preventDefault();if(ev.code!=='Escape'){S.keys[rebinding]=ev.code;save()}rebinding=null;renderKeys();return}
+  if(ev.code==='F11'){ev.preventDefault();toggleFs();return}
   if(ev.target.tagName==='INPUT')return;
   if(G.state==='play'){if(ev.ctrlKey||ev.metaKey)ev.preventDefault();
     if(ev.code==='Escape'||ev.code==='KeyP'){if(ev.code==='Escape'&&performance.now()-lastUnlock<400)return;togglePause();return}if(!ev.repeat&&keyAct(ev.code,true))ev.preventDefault();else if(ev.repeat)ev.preventDefault()}
