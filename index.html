@@ -260,9 +260,9 @@ body.notouch .tb{display:none}
       </div>
       <div class="lab" style="margin-top:.3rem">경쟁전 · <span id="mm_rank" style="color:var(--volt)"></span></div>
       <div class="row" style="justify-content:center">
-        <button class="btn modeBtn rkb" data-mm="1v1" data-rk="1"><b>경쟁 1 vs 1</b><small>사람만<br>3라운드 선승</small></button>
-        <button class="btn modeBtn rkb" data-mm="3v3" data-rk="1"><b>경쟁 3 vs 3</b><small>사람만<br>3라운드 선승</small></button>
-        <button class="btn modeBtn rkb" data-mm="5v5" data-rk="1"><b>경쟁 5 vs 5</b><small>사람만<br>3라운드 선승</small></button>
+        <button class="btn modeBtn rkb" data-mm="1v1" data-rk="1"><b>경쟁 1 vs 1</b><small>사람만<br>5라운드 선승</small></button>
+        <button class="btn modeBtn rkb" data-mm="3v3" data-rk="1"><b>경쟁 3 vs 3</b><small>사람만<br>5라운드 선승</small></button>
+        <button class="btn modeBtn rkb" data-mm="5v5" data-rk="1"><b>경쟁 5 vs 5</b><small>사람만<br>5라운드 선승</small></button>
       </div>
       <div class="hint">경쟁전은 AI 없이 사람끼리만 겨룹니다. 자리가 다 찰 때까지 기다리며, 이기면 점수가 오르고 지면 내려갑니다.</div>
     </div>
@@ -1561,7 +1561,7 @@ const MODE_GOAL={ffa:20,'1v1':10,'3v3':20,'5v5':30};
 const TEAM_NAME=['블루','레드'];
 const TEAM_COL=[[0x38bdf8,0x60a5fa,0x22d3ee,0x93c5fd,0x0ea5e9],[0xff4d5e,0xf87171,0xfb7185,0xfca5a5,0xef4444]];
 const isTeam=()=>!!TEAM_SIZE[G.cfg.mode];
-const RTIME=100,rwin=()=>G.cfg.rk?3:2;
+const RTIME=100,rwin=()=>5;
 const TIERS=[[0,'브론즈'],[900,'실버'],[1100,'골드'],[1300,'플래티넘'],[1500,'다이아몬드'],[1750,'마스터']];
 const tierOf=p=>{let n=TIERS[0][1];for(const t of TIERS)if(p>=t[0])n=t[1];return n};
 G.rd={rn:0,rw:[0,0],ph:'live',next:0};G.frz=0;G.spec=null;G.specI=0;G.specF=false;
@@ -1671,7 +1671,7 @@ function onStart(m){
   I.fire=false;I.aim=false;P.ads=0;P.y=-200;G.rd={rn:G.rd&&G.rd.rn&&isHost()?G.rd.rn:0,rw:[0,0],ph:'live',next:0};G.frz=0;G.spec=null;$('dead').className='';hudC.sc_g=hudC.dead_t=undefined;
   $('sc_g').textContent=roundMode()?'':'/ '+G.cfg.goal;
   banner(MAPS[G.cfg.map].name,'big');
-  if(isTeam()){const mt=(G.ents[Net.myId]||{team:0}).team;banner(MODE_NAME[G.cfg.mode]+' · 나는 '+TEAM_NAME[mt]+' 팀 · 2라운드 먼저 이기면 승리')}
+  if(isTeam()){const mt=(G.ents[Net.myId]||{team:0}).team;banner(MODE_NAME[G.cfg.mode]+' · 나는 '+TEAM_NAME[mt]+' 팀 · '+rwin()+'라운드 먼저 이기면 승리')}
   else banner('목표 '+G.cfg.goal+'킬 · 개인전');
   hudC.tm=undefined;
   if(G.cfg.practice){$('banner').innerHTML='';banner('사격장','big');banner('AI는 공격하지 않습니다 · 일시정지 메뉴의 [스킨]에서 바꿔 보세요')}
