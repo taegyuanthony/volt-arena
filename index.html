@@ -1948,7 +1948,7 @@ function knifeStrike(){
 function shoot(){
   const sn=P.gun===1;P.ammo--;P.fireCd=GUNS[P.gun].cd;if(G.now-P.lastShot>.3)P.shotN=0;P.shotN++;P.lastShot=G.now;
   const mv=Math.hypot(P.vx,P.vz)/6.6;
-  const sp=sn?((P.ads>.9?.0004+mv*.02:.07+mv*.03)+(P.onGround?0:.06)):((.004+P.bloom+mv*.012)*(1-.85*P.ads)*(P.crouch?.6:1)+(P.onGround?0:.03))*(P.shotN===1&&mv<.3?.25:1);
+  const sp=cheatOK()?0:sn?((P.ads>.9?.0004+mv*.02:.07+mv*.03)+(P.onGround?0:.06)):((.004+P.bloom+mv*.012)*(1-.85*P.ads)*(P.crouch?.6:1)+(P.onGround?0:.03))*(P.shotN===1&&mv<.3?.25:1);
   P.bloom=Math.min(.045,P.bloom+.007);
   const yaw=P.yaw+rnd(-sp,sp),pit=P.pitch+P.recoil+rnd(-sp,sp),cp=Math.cos(pit);
   const dx=-Math.sin(yaw)*cp,dy=Math.sin(pit),dz=-Math.cos(yaw)*cp,ox=P.x,oy=P.y+P.eye,oz=P.z;
@@ -1961,8 +1961,8 @@ function shoot(){
   const a=[r2(_v.x),r2(_v.y),r2(_v.z)],b=[r2(ox+dx*t),r2(oy+dy*t),r2(oz+dz*t)];
   tracer(a[0],a[1],a[2],b[0],b[1],b[2],trCol(S.skin));
   if(Net.mode==='host')sendAll({t:'fx',id:Net.myId,a,b,w:sn?1:0});else if(Net.mode==='client')toHost({t:'fx',a,b,w:sn?1:0});
-  if(sn){P.recoil+=.07;P.pitch+=.014;P.yaw+=rnd(-.005,.005)}else{const n=P.shotN,am=(1-.35*P.ads)*(P.crouch?.75:1);P.recoil+=(n<=6?.016:.009)*am;P.pitch+=(n<=8?.0045:.0015)*am;P.yaw+=(n>5?Math.sin(n*.6)*.0065:rnd(-.0025,.0025))*am}
-  P.kick=sn?2.2:1;P.shake=sn?2.5:1;P.flashT=sn?.07:.045;gxShot();
+  if(cheatOK()){}else if(sn){P.recoil+=.07;P.pitch+=.014;P.yaw+=rnd(-.005,.005)}else{const n=P.shotN,am=(1-.35*P.ads)*(P.crouch?.75:1);P.recoil+=(n<=6?.016:.009)*am;P.pitch+=(n<=8?.0045:.0015)*am;P.yaw+=(n>5?Math.sin(n*.6)*.0065:rnd(-.0025,.0025))*am}
+  P.kick=cheatOK()?0:sn?2.2:1;P.shake=cheatOK()?0:sn?2.5:1;P.flashT=sn?.07:.045;gxShot();
   if(sn)SFX.snipe(1,S.skin);else{SFX.shot(1,S.skin);SFX.tail()}
 }
 let hitT=0;
@@ -1974,11 +1974,13 @@ function updPops(dt){for(let i=POPS.length-1;i>=0;i--){const p=POPS[i];p.t+=dt;_
 function hitMark(head){const h=$('hitm');h.className=head?'hs':'';h.style.opacity=1;hitT=.18}
 const CHEAT={on:false,fly:false},HELD=new Set();
 addEventListener('keydown',ev=>HELD.add(ev.code));addEventListener('keyup',ev=>HELD.delete(ev.code));addEventListener('blur',()=>HELD.clear());
-function cheatOK(){return CHEAT.on&&G.state==='play'&&Net.mode==='solo'}
-function codeMsg(){const m=$('st_codemsg');if(m)m.textContent=CHEAT.on?'✅ 치트 켜짐: 스피드핵 · ESP · 에임핵(우클릭) · 플라이(F 키). AI 상대 혼자 하기에서만 작동합니다. 0000 = 끄기':''}
+function cheatOK(){return CHEAT.on&&G.state==='play'&&!G.cfg.rk&&!Net.mm}
+const codeH=s=>{let x=2166136261;for(const c of 'va$'+s)x=Math.imul(x^c.charCodeAt(0),16777619);return x>>>0};
+function codeMsg(){const m=$('st_codemsg');if(m)m.textContent=CHEAT.on?'✅ 치트 켜짐: 스피드핵 · ESP · 에임핵(우클릭) · 플라이(F) · 무반동. 혼자 하기 · 친구 방에서 작동 (경쟁전 · 랜덤 매칭에서는 꺼짐)':''}
 function applyCode(){const v=$('st_code').value.trim();$('st_code').value='';
-  if(v==='0102'){CHEAT.on=true;toast('치트 켜짐 — 혼자 하기(AI)에서만 작동')}
-  else if(v==='0000'){CHEAT.on=false;CHEAT.fly=false;toast('치트 꺼짐')}
+  const hv=codeH(v);
+  if(hv===467706565){CHEAT.on=true;toast('치트 켜짐 (경쟁전 · 랜덤 매칭에서는 꺼짐)')}
+  else if(hv===3142151124){CHEAT.on=false;CHEAT.fly=false;toast('치트 꺼짐')}
   else toast('잘못된 코드입니다');codeMsg()}
 function aimbot(dt){const ex=P.x,ey=P.y+P.eye,ez=P.z;let best=null,bs=1e9;
   for(const id in G.ents){const o=G.ents[id];if(id===Net.myId||!o.alive||ally(o))continue;
