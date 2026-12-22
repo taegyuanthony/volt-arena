@@ -1988,7 +1988,7 @@ function aimbot(dt){const ex=P.x,ey=P.y+P.eye,ez=P.z;let best=null,bs=1e9;
     const yw=Math.atan2(-dx,-dz),pt=Math.atan2(dy,Math.hypot(dx,dz));
     const sc=Math.abs(angDiff(P.yaw,yw))+Math.abs(pt-P.pitch)+d*.004+(los(ex,ey,ez,o.rx,hy,o.rz)?0:100);
     if(sc<bs){bs=sc;best={yw,pt}}}
-  if(!best)return;const k=1-Math.exp(-30*dt);P.yaw+=angDiff(P.yaw,best.yw)*k;P.pitch+=(best.pt-P.recoil-P.pitch)*k}
+  if(!best)return;P.recoil=0;P.yaw=best.yw;P.pitch=best.pt}
 let espC=null,espX=null;
 function drawEsp(){
   const on=cheatOK()&&G.state==='play';
@@ -2050,6 +2050,7 @@ function updatePlayer(dt){
   if(doPads(P))SFX.pad();
   if(P.y<(W.def.killY||-25)){sendHit(Net.myId,999,false);P.vy=0}
   P.eye+=((P.h<1.1?.78:P.h<1.5?1.05:1.6)-P.eye)*(1-Math.exp(-14*dt));
+  if(cheatOK()&&I.aim&&e.alive)aimbot(dt);
   // weapon
   P.fireCd-=dt;P.bloom*=Math.exp(-5*dt);P.recoil*=Math.exp(-7*dt);
   if(P.reloadT>0){P.reloadT-=dt;if(P.reloadT<=0)P.ammo=GUNS[P.gun].mag}
@@ -2064,7 +2065,6 @@ function updatePlayer(dt){
     const tw=rayWorld(P.x,P.y+P.eye,P.z,dx,dy,dz,70);want=!!rayEnts(P.x,P.y+P.eye,P.z,dx,dy,dz,tw)}
   if(want&&P.fireCd<=0&&P.reloadT<=0&&P.swapT<=0&&P.sprA<.35&&!(G.frz>0)){if(P.ammo>0)shoot();else{startReload()}}
   }
-  if(cheatOK()&&I.aim)aimbot(dt);
   e.x=P.x;e.y=P.y;e.z=P.z;e.yaw=P.yaw;e.pitch=P.pitch;e.slide=P.h<1.5;e.wpn=P.wpn;e.gun=P.gun;e.spd=Math.hypot(P.vx,P.vz);e.rx=P.x;e.ry=P.y;e.rz=P.z;
 }
 function updateCamera(dt){
@@ -2075,6 +2075,7 @@ function updateCamera(dt){
   const sp=Math.hypot(P.vx,P.vz);
   if(P.onGround&&P.slideT<=0){const ob=P.bob;P.bob+=sp*dt*1.7;if(sp>2&&Math.floor(ob/Math.PI)!==Math.floor(P.bob/Math.PI))SFX.step(P.crouch?.25:P.sprint?.75:.5)}
   const bobY=Math.sin(P.bob*2)*.018*Math.min(1,sp/6)*(1-P.ads),bobX=Math.cos(P.bob)*.012*Math.min(1,sp/6)*(1-P.ads);
+  if(cheatOK()&&I.aim&&me()&&me().alive)aimbot(dt);
   camera.position.set(P.x,P.y+P.eye+bobY*.6,P.z);
   P.shake*=Math.exp(-18*dt);const shk=P.shake;
   camera.rotation.set(P.pitch+P.recoil+(Math.random()-.5)*.006*shk,P.yaw+(Math.random()-.5)*.005*shk,(P.slideT>0?.05:0)+(Math.random()-.5)*.012*shk);
