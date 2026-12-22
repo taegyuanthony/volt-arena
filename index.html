@@ -1398,12 +1398,18 @@ function applyKSkin(){const k=kskinOf(S.kskin);
   VM.kr=buildKnife(k.sh,p,{b:VM.k,e:VM.ke,g:VM.kg,h:VM.kh,glow:VM.kglow})}
 function applyGunVM(){const sn=P.gun===1;VM.rif.forEach(o=>o.visible=!sn);VM.sn.visible=sn;muzzle.position.z=sn?-1.05:-.62;flash.position.copy(muzzle.position)}
 function knifeInsp(){
-  const p=VM.kpart,T=P.inspT||0,M=P.inspM||1,sh=kskinOf(S.kskin).sh;p.rotation.set(0,0,0);
+  const p=VM.kpart,T=P.inspT||0,M=P.inspM||1,sh=kskinOf(S.kskin).sh;p.rotation.set(0,0,0);p.position.set(0,0,0);
   if(VM.kr&&VM.kr.flip)VM.kr.flip.forEach(h=>h.rotation.x=0);
   if(T<=0||P.wpn!==1)return;
   const q=1-T/M,e=Math.sin(q*Math.PI);
   if(sh==='balisong'){p.rotation.z=q*Math.PI*4;const a=Math.PI*Math.abs(Math.sin(q*Math.PI*2));if(VM.kr.flip){VM.kr.flip[0].rotation.x=a;VM.kr.flip[1].rotation.x=-a}}
-  else if(sh==='karambit')p.rotation.x=-q*Math.PI*4;
+  else if(sh==='karambit'){
+    const spin=th=>{const cy=-.035,cz=.1,c=Math.cos(th),s=Math.sin(th);p.rotation.x=th;p.position.set(0,cy-(cy*c-cz*s),cz-(cy*s+cz*c))};
+    const ez=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+    if(M<1)spin(-ez(q)*Math.PI*4);                                   // equip: 2 twirls
+    else if(q<.32)spin(-ez(q/.32)*Math.PI*4);                         // inspect: 2 fast twirls
+    else if(q<.78){const u=(q-.32)/.46,s2=Math.sin(u*Math.PI);p.rotation.set(-s2*.35,-s2*.9+Math.sin(u*Math.PI*2)*.25,s2*.4)}  // turn to show the blade
+    else spin(ez((q-.78)/.22)*Math.PI*2)}                              // twirl back
   else if(sh==='energy'){p.rotation.z=q*Math.PI*2;p.rotation.y=e*.9}
   else{p.rotation.y=e*1.3;p.rotation.z=e*.7;p.rotation.x=-e*.3}
 }
@@ -1914,7 +1920,7 @@ function updatePlayer(dt){
   if(I.reloadQ){I.reloadQ=false;if(P.wpn===0)startReload()}
   if(P.wpn===1){
     if(P.knifeT>0){P.knifeT-=dt;if(!P.knifeHit&&P.knifeT<.3){P.knifeHit=true;knifeStrike()}}
-    else if(I.fire&&P.swapT<=0&&!(G.frz>0)){P.knifeT=.42;P.knifeHit=false;P.inspT=0;SFX.swish()}
+    else if(I.fire&&P.swapT<=0&&!(G.frz>0)){P.knifeT=.42;P.knifeHit=false;P.inspT=0;P.kAlt=!P.kAlt;SFX.swish()}
   }else{
   let want=I.fire;
   if(!want&&S.autoFire&&P.reloadT<=0&&!P.sprint){const pit=P.pitch+P.recoil,cp=Math.cos(pit),dx=-s*cp,dy=Math.sin(pit),dz=-c*cp;
@@ -1942,9 +1948,12 @@ function updateCamera(dt){
   if(P.wpn===0){
     gun.position.set(.21*(1-a)+bobX+sr*.04,-.19*(1-a)-.074*a+bobY*(1+sr)-rl*.13-dr*.3-sr*.07,-.42+.1*a+P.kick*.075+sr*.04);
     gun.rotation.set(P.kick*(.11-.06*a)-rl*.9-dr*.8-sr*.35,(1-a)*.03+sr*.35,rl*.3+sr*.15+P.kick*.05*(Math.random()-.5));
-  }else if(P.knifeT>0){const p=1-P.knifeT/.42,q=Math.sin(Math.min(1,p*1.25)*Math.PI/2);
+  }else if(P.knifeT>0&&kskinOf(S.kskin).sh==='karambit'){const p=1-P.knifeT/.42,q=Math.sin(Math.min(1,p*1.3)*Math.PI/2),a=Math.sin(p*Math.PI),L=P.kAlt?-1:1;
+    const u=L>0?q:1-q;knife.position.set(.3-.4*u,-.215+.08*a,-.4-.14*a);knife.rotation.set(.32-.35*a,.38+.2*a,-.38-L*.45*a)}
+  else if(P.knifeT>0){const p=1-P.knifeT/.42,q=Math.sin(Math.min(1,p*1.25)*Math.PI/2);
     knife.position.set(.3-.42*q,-.17+.03*Math.sin(p*Math.PI),-.4-.12*Math.sin(p*Math.PI));knife.rotation.set(.15,.5-.2*q,-.9+1.9*q)}
-  else{knife.position.set(.28+bobX,-.19+bobY*(1+sr)-dr*.3,-.4);knife.rotation.set(.15-dr*.8-sr*.25,.5,-.9+sr*.3)}
+  else{const kr=kskinOf(S.kskin).sh==='karambit',ins=kr&&P.inspT>0&&P.inspM>1?Math.max(0,Math.min(1,P.inspT/.2,(P.inspM-P.inspT)/.2)):0;
+    knife.position.set((kr?.25:.28)-.1*ins+bobX,(kr?-.205:-.19)+.07*ins+bobY*(1+sr)-dr*.3,-.4-.04*ins);knife.rotation.set((kr?.32:.15)-.2*ins-dr*.8-sr*.25,kr?.38+1.1*ins:.5,(kr?-.38+.38*ins:-.9)+sr*.3)}
   knifeInsp();
 }
 function updateEnts(dt){
@@ -2004,7 +2013,7 @@ function press(role,down){
   if(role==='fire')I.fire=down;
   else if(role==='aim'){if(S.aimToggle){if(down){I.aim=!I.aim;$('b_aim').classList.toggle('lock',I.aim)}}else I.aim=down}
   else if(role==='sprint'){if(down){I.sprint=!I.sprint;if(I.sprint){I.aim=false;$('b_aim').classList.remove('lock');I.duck=false;$('b_slide').classList.remove('lock')}$('b_sprint').classList.toggle('lock',I.sprint)}}
-  else if(down){if(role.indexOf('sk')===0)useSkill(+role[2]);else if(role==='swap')cycleWpn();else if(role==='gun'){if(P.wpn===0)toggleGun();else selectWpn(0)}else if(role==='knife'){if(P.wpn===1&&P.knifeT<=0)P.inspT=P.inspM=1.5;else selectWpn(1)}else if(role==='nade')throwNade();else if(role==='jump')I.jumpQ=true;else if(role==='slide'){if(Math.hypot(I.mx,I.my)>.2){I.slideQ=true;I.duck=false}else I.duck=!I.duck;$('b_slide').classList.toggle('lock',I.duck)}else if(role==='reload')I.reloadQ=true}
+  else if(down){if(role.indexOf('sk')===0)useSkill(+role[2]);else if(role==='swap')cycleWpn();else if(role==='gun'){if(P.wpn===0)toggleGun();else selectWpn(0)}else if(role==='knife'){if(P.wpn===1&&P.knifeT<=0)P.inspT=P.inspM=kskinOf(S.kskin).sh==='karambit'?2:1.5;else selectWpn(1)}else if(role==='nade')throwNade();else if(role==='jump')I.jumpQ=true;else if(role==='slide'){if(Math.hypot(I.mx,I.my)>.2){I.slideQ=true;I.duck=false}else I.duck=!I.duck;$('b_slide').classList.toggle('lock',I.duck)}else if(role==='reload')I.reloadQ=true}
 }
 function releaseAll(){for(const id in touches)delete touches[id];joyId=null;$('joy').hidden=true;I.mx=I.my=0;I.fire=false;I.duck=false;$('b_slide').classList.remove('lock');for(const k in kb)kb[k]=false;
   document.querySelectorAll('.tb.dn').forEach(e=>e.classList.remove('dn'))}
