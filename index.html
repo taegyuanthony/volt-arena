@@ -958,7 +958,7 @@ const MAPS=[
  build(o){const{B,pad,spawn,wp,deco,S4,S2}=o;
   B(0,0,16,16,-2,2,0);B(0,0,3,3,0,3,2);deco(0,0,3.2,3.2,2.2,.3,4);deco(0,0,16.2,16.2,-.6,.25,4);
   S4((sx,sz)=>{B(sx*5,sz*5,1.6,1.6,0,1.2,1);
-    B(sx*25,sz*25,8,8,-1,1,0);B(sx*26,sz*26,2,2,0,1.3,1);deco(sx*25,sz*25,8.2,8.2,-.7,.2,5);
+    B(sx*25,sz*25,8,8,-1,1,0);B(sx*27.3,sz*27.3,1.6,1.6,0,1.3,1);deco(sx*25,sz*25,8.2,8.2,-.7,.2,5);
     pad(sx*25,0,sz*5.5,12,0,sz*16);pad(sx*5.5,0,sz*25,12,sx*16,0);
     pad(sx*22.5,0,sz*25,12,-sx*15.5,0);
     deco(sx*60,sz*48,10,10,-50,38,6);deco(sx*60,sz*48,10.3,10.3,-13,.4,4);
@@ -994,7 +994,7 @@ const MAPS=[
  }}];
 
 let W=null;
-const MSCALE=1.6;
+const MSCALE=1.9;
 function buildMap(i){
   const def=MAPS[i],m={def,idx:i,boxes:[],pads:[],spawns:[],way:[],deco:[]};
   const K=MSCALE,mk=(x,z,w,d,y0,h,c)=>(x*=K,z*=K,w*=K,d*=K,{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y0,y1:y0+h,c:c||0});
@@ -1007,8 +1007,32 @@ function buildMap(i){
     wp:(x,y,z)=>m.way.push({x:x*K,y,z:z*K}),
     S4:f=>{for(const sx of[1,-1])for(const sz of[1,-1])f(sx,sz)},
     S2:f=>{f(1);f(-1)}};
-  def.build(o);
+  def.build(o);scatterCover(m,i);
   return m;
+}
+function scatterCover(m,mi){
+  let sd=mi*7919+17;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  let X=0,Z=0;for(const b of m.boxes){X=Math.max(X,Math.abs(b.x0),Math.abs(b.x1));Z=Math.max(Z,Math.abs(b.z0),Math.abs(b.z1))}
+  const floorAt=(x,z)=>{let top=-99;for(const b of m.boxes)if(x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1&&b.y1>top)top=b.y1;return top};
+  const cols=m.boxes.filter(b=>b.y0>=-.01&&b.y1-b.y0<3.5&&b.y1>.3).map(b=>b.c);if(!cols.length)return;
+  const free=(x0,x1,z0,z1)=>{
+    for(const[px,pz]of[[x0,z0],[x1,z0],[x0,z1],[x1,z1],[(x0+x1)/2,(z0+z1)/2]]){const f=floorAt(px,pz);if(Math.abs(f)>.05)return false}
+    for(const[ex,ez]of[[x0-2.5,z0-2.5],[x1+2.5,z0-2.5],[x0-2.5,z1+2.5],[x1+2.5,z1+2.5]])if(floorAt(ex,ez)<-.5)return false;
+    for(const b of m.boxes)if(b.y1>.05&&b.x0<x1+2.3&&b.x1>x0-2.3&&b.z0<z1+2.3&&b.z1>z0-2.3)return false;
+    for(const b of m.deco)if(b.y0<2.2&&b.x0<x1+1&&b.x1>x0-1&&b.z0<z1+1&&b.z1>z0-1)return false;
+    const cx=(x0+x1)/2,cz=(z0+z1)/2;
+    for(const s of m.spawns)if(Math.hypot(s.x-cx,s.z-cz)<5)return false;
+    for(const p of m.pads)if(Math.hypot(p.x-cx,p.z-cz)<4)return false;
+    for(const w of m.way)if(Math.abs(w.y)<.5&&Math.hypot(w.x-cx,w.z-cz)<2.6)return false;
+    return true};
+  const ST=6.5;
+  for(let gx=ST*.6;gx<X-2;gx+=ST)for(let gz=ST*.6;gz<Z-2;gz+=ST){
+    if(R()>.55)continue;
+    const x=gx+(R()-.5)*3,z=gz+(R()-.5)*3,k=R(),rot=R()<.5;
+    let w,d,h;if(k<.45){w=d=1.3+R()*.5;h=1.1}else if(k<.8){w=3.2;d=.6;h=1.5;if(rot){const q=w;w=d;d=q}}else{w=d=1.1;h=2.6}
+    const c=cols[(R()*cols.length)|0],cps=[[1,1],[-1,1],[1,-1],[-1,-1]];
+    if(!cps.every(([sx,sz])=>free(sx*x-w/2,sx*x+w/2,sz*z-d/2,sz*z+d/2)))continue;
+    for(const[sx,sz]of cps)m.boxes.push({x0:sx*x-w/2,x1:sx*x+w/2,z0:sz*z-d/2,z1:sz*z+d/2,y0:0,y1:h,c})}
 }
 const MAPDATA=MAPS.map((d,i)=>buildMap(i));
 
@@ -1066,7 +1090,7 @@ try{
 }catch(e){renderer=null;setTimeout(()=>toast('이 기기에서는 3D 그래픽(WebGL)을 사용할 수 없습니다'),500)}
 const hemi=new THREE.HemisphereLight(0xffffff,0x333333,.8),sun=new THREE.DirectionalLight(0xffffff,.7);
 sun.position.set(.5,1,.3);scene.add(hemi,sun);
-const SHR=GFX>1?52:40;
+const SHR=GFX>1?58:44;
 if(renderer&&GFX>0){
   renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1640,7 +1664,7 @@ function handle(m){
   case 'fx':
     if(m.id===Net.myId)break;
     tracer(m.a[0],m.a[1],m.a[2],m.b[0],m.b[1],m.b[2],G.ents[m.id]?trCol(G.ents[m.id].skin):0xffb86b);gxRemote(m.a,m.b);
-    {const d=Math.hypot(m.a[0]-camera.position.x,m.a[2]-camera.position.z);{const v=clamp(1-d/90,.04,1)*.3,sk=G.ents[m.id]?G.ents[m.id].skin:0;if(m.w)SFX.snipe(Math.min(.85,v*1.8),sk);else SFX.shot(v,sk)}}
+    {const d=Math.hypot(m.a[0]-camera.position.x,m.a[2]-camera.position.z);{const v=clamp(1-d/100,.04,1)*.3,sk=G.ents[m.id]?G.ents[m.id].skin:0;if(m.w)SFX.snipe(Math.min(.85,v*1.8),sk);else SFX.shot(v,sk)}}
     break;
   case 'nade':if(m.id!==Net.myId&&Array.isArray(m.p)&&Array.isArray(m.v))spawnNade(m.id,m.p,m.v);break;
   case 'hurt':
@@ -1740,7 +1764,7 @@ function endMatch(){
 }
 function pickSpawn(e){
   let best=W.spawns[0],bs=-1e9;
-  for(const s of W.spawns){let md=95;
+  for(const s of W.spawns){let md=110;
     for(const id in G.ents){const o=G.ents[id];if(o!==e&&o.alive&&foe(o,e)){const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<md)md=d}}
     md+=Math.random()*8;
     if(isTeam()&&e.team>=0&&((e.team===0)===(s.x+s.z*.01<0)))md+=18;
@@ -1797,11 +1821,11 @@ function botTick(e,dt){
   const ai=e.ai,D=DIFFS[G.cfg.diff];
   if(G.frz>0){e.vx=e.vz=0;return}
   ai.scan-=dt;
-  if(ai.scan<=0){ai.scan=.25;let best=null,bd=G.cfg.practice?0:85;
+  if(ai.scan<=0){ai.scan=.25;let best=null,bd=G.cfg.practice?0:100;
     for(const id in G.ents){const o=G.ents[id];if(o===e||!o.alive||!foe(o,e))continue;const d=Math.hypot(o.x-e.x,o.y-e.y,o.z-e.z);
       if(d<bd&&los(e.x,e.y+1.55,e.z,o.x,o.y+(o.slide?.6:1.2),o.z)){bd=d;best=o}}
     if(best!==ai.tg){ai.tg=best;if(best)ai.react=D.react*rnd(.7,1.3)}}
-  let mx=0,mz=0,sp=5.2;const t=ai.tg;
+  let mx=0,mz=0,sp=4.7;const t=ai.tg;
   if(t&&t.alive){
     const dx=t.x-e.x,dz=t.z-e.z,d=Math.hypot(dx,dz)||.01,wy=Math.atan2(-dx,-dz);
     e.yaw+=angDiff(e.yaw,wy)*(1-Math.exp(-D.turn*dt));e.pitch=Math.atan2(t.y-e.y,d);
@@ -2029,9 +2053,9 @@ function updatePlayer(dt){
   if(I.sprint&&mag<.2){I.sprint=false;$('b_sprint').classList.remove('lock')}
   P.sprint=!!((I.sprint||kb.sprint||joyRun)&&iz>.5&&!aiming&&!P.crouch&&P.slideT<=0&&!(I.fire&&P.wpn===0));
   P.sprA+=((P.sprint?1:0)-P.sprA)*(1-Math.exp(-10*dt));
-  const kn=P.wpn===1,speed=(P.crouch?3:aiming?3.7:P.sprint?(kn?10.4:9.4):(kn?7.4:6.6))*(cheatOK()?1.8:1);
+  const kn=P.wpn===1,speed=(P.crouch?2.8:aiming?3.4:P.sprint?(kn?9.4:8.5):(kn?6.7:6))*(cheatOK()?1.8:1);
   if(I.slideQ)P.slideBuf=.3;P.slideBuf=(P.slideBuf||0)-dt;
-  if(P.slideBuf>0&&P.onGround&&P.slideT<=0&&P.slideCd<=0&&mag>.2){P.slideBuf=0;const ss=P.sprint?14:12;P.slideT=.75;P.vx=wx/mag*ss;P.vz=wz/mag*ss;SFX.slide()}
+  if(P.slideBuf>0&&P.onGround&&P.slideT<=0&&P.slideCd<=0&&mag>.2){P.slideBuf=0;const ss=P.sprint?13:11;P.slideT=.75;P.vx=wx/mag*ss;P.vz=wz/mag*ss;SFX.slide()}
   P.slideCd-=dt;P.nadeCd-=dt;P.inspT=Math.max(0,P.inspT-dt);for(let k=0;k<3;k++)P.sk[k]=Math.max(0,P.sk[k]-dt);P.scanT-=dt;P.healFx-=dt;
   if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-1.25*dt);P.vx*=f;P.vz*=f;if(P.slideT<=0)P.slideCd=.5}
   else if(P.onGround){const k=1-Math.exp(-12*dt);P.vx+=(wx*speed-P.vx)*k;P.vz+=(wz*speed-P.vz)*k}
