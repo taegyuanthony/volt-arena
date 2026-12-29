@@ -202,6 +202,7 @@ body.notouch .tb{display:none}
 #hud.edit .tb{display:flex!important;touch-action:none}
 #hud.edit .tb.sel{border-color:var(--volt);box-shadow:0 0 0 3px rgba(255,214,10,.35)}
 #editbar{position:absolute;left:50%;top:.8rem;transform:translateX(-50%);display:flex;gap:.5rem;align-items:center;background:var(--panel);padding:.5rem .8rem;border:1px solid var(--line);font-size:.8rem;white-space:nowrap}
+.mob .panelScr{backdrop-filter:none;background:rgba(8,10,16,.9)}.mob .seg button{min-height:30px;min-width:36px}.mob .btn.sm{min-height:30px}.mob input[type=range]{min-height:30px}
 #s_agents>*,#s_menu>*{flex-shrink:0}
 #s_agents>:first-child,#s_menu>:first-child{margin-top:auto}#s_agents>.agi,#s_menu>.menuBtns{margin-bottom:auto}
 #ag_ok{position:fixed;z-index:3;right:max(1.4rem,env(safe-area-inset-right));bottom:max(1.2rem,env(safe-area-inset-bottom));font-size:1.2rem;padding:.9rem 2rem;min-width:10rem}
@@ -489,6 +490,7 @@ const XH_DEF={st:'cross',col:'#ffffff',len:9,gap:6,th:2,dot:true,ol:true,dyn:tru
 const S=Object.assign({name:'',sens:1,adsSens:.55,vol:.7,music:.5,skin:0,autoFire:false,aimToggle:true,tag:'',friends:[]},LS.get('settings',{}));
 /* ===== 그래픽 품질: 0 낮음 · 1 중간 · 2 높음 ===== */
 if(S.gfx==null)S.gfx=(('ontouchstart' in window)||navigator.maxTouchPoints>0)?1:2;
+const MOB=(('ontouchstart' in window)||navigator.maxTouchPoints>0)&&!matchMedia('(pointer:fine)').matches||/[?&]mob=1/.test(location.search);if(MOB)document.documentElement.classList.add('mob');
 const GFX=(()=>{const q=/[?&]gfx=(\d)/.exec(location.search);return q?+q[1]:S.gfx})();
 if(GFX>0){const T=THREE;
   const sh=T.Color.prototype.setHex;T.Color.prototype.setHex=function(h){sh.call(this,h);return this.convertSRGBToLinear()};
@@ -768,7 +770,7 @@ function buildKnife(sh,par,M){
   switch(sh){
   case 'karambit':
     bx(.03,.046,.12,M.h,0,-.012,.02,.28);tor(.03,.008,M.g,0,-.035,.1);bx(.032,.06,.014,M.g,0,0,-.045);
-    arc(-.15,-.055,.15,.08,1.95,10,.012,.05,.01,M.b);arc(-.15,-.055,.124,.12,1.85,9,.014,.008,.006,M.e);break;
+    bx(.0118,.05,.034,M.b,0,-.001,-.058);arc(-.15,-.055,.15,.08,1.95,10,.012,.05,.01,M.b);arc(-.15,-.055,.124,.12,1.85,9,.014,.008,.006,M.e);break;
   case 'dagger':
     cyl(.016,.016,.11,M.h,0,0,.02);for(let i=0;i<3;i++)cyl(.019,.019,.008,M.g,0,0,-.015+i*.035);cyl(.026,.02,.026,M.g,0,0,.088,8);
     bx(.026,.16,.018,M.g,0,0,-.045);bx(.03,.026,.026,M.g,0,.08,-.045);bx(.03,.026,.026,M.g,0,-.08,-.045);
@@ -1251,7 +1253,7 @@ function walkLine(ax,ay,az,bx,bz){
 let renderer=null,scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,2,.05,400);
 camera.rotation.order='YXZ';scene.add(camera);
 try{
-  renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
+  renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:!(MOB&&GFX>0),powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 }catch(e){renderer=null;setTimeout(()=>toast('이 기기에서는 3D 그래픽(WebGL)을 사용할 수 없습니다'),500)}
 const hemi=new THREE.HemisphereLight(0xffffff,0x333333,.8),sun=new THREE.DirectionalLight(0xffffff,.7);
@@ -1259,7 +1261,7 @@ sun.position.set(.5,1,.3);scene.add(hemi,sun);
 const SHR=GFX>1?58:44;
 if(renderer&&GFX>0){
   renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=MOB?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;if(MOB)renderer.shadowMap.autoUpdate=false;
   if(GFX===1)renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
   sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-SHR;sc.right=SHR;sc.top=SHR;sc.bottom=-SHR;sc.near=1;sc.far=170;
   const ms=GFX>1?2048:1024;sun.shadow.mapSize.set(ms,ms);sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;scene.add(sun.target);
@@ -1289,18 +1291,22 @@ if(GFX>0&&renderer&&renderer.capabilities.isWebGL2){try{
     c*=1.-e*mix(.62,.26,cln);c+=(r(v*917.+time)-.5)*mix(.022,.006,cln);gl_FragColor=vec4(c,1.);}`,
     {b1:{value:null},b2:{value:null},sh:{value:new THREE.Vector3(1,1,1)},hi:{value:new THREE.Vector3(1,1,1)},sat:{value:1},con:{value:1},blm:{value:.5},hurt:{value:0},time:{value:0},gam:{value:1},cln:{value:0}});
   const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false};
-  PP.rt=new THREE.WebGLMultisampleRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});PP.rt.samples=4;PP.rt.texture.encoding=THREE.sRGBEncoding;
+  PP.rt=new THREE.WebGLMultisampleRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});PP.rt.samples=MOB?2:4;PP.rt.texture.encoding=THREE.sRGBEncoding;
   PP.a=[0,1].map(()=>new THREE.WebGLRenderTarget(4,4,o));PP.b=[0,1].map(()=>new THREE.WebGLRenderTarget(4,4,o));PP.on=true}catch(e){PP.on=false}}
 function ppPass(m,src,dst){m.uniforms.t.value=src.texture;m.uniforms.px.value.set(1/src.width,1/src.height);PP.q.material=m;renderer.setRenderTarget(dst);renderer.render(PP.sc,PP.cam)}
-const RQ={k:1,base:renderer?renderer.getPixelRatio():1,avg:.016,slow:0,a0:0,end:false};
+const RQ={k:1,base:renderer?renderer.getPixelRatio():1,avg:.016,slow:0,a0:0,end:false,n:0};
+// phones remember the resolution they settled on, so the next match starts smooth
+if(MOB&&renderer&&S.rq&&S.rq.g===GFX){RQ.k=clamp(+S.rq.k||1,.5,1);RQ.end=!!S.rq.e;if(S.rq.p)PP.on=false;if(RQ.k<1)renderer.setPixelRatio(RQ.base*RQ.k)}
 function rqTick(dt){   // under ~46 fps: lower the 3D resolution step by step before giving up any effect
   if(RQ.end||!renderer||G.state!=='play'||G.paused||document.hidden)return;
-  RQ.avg+=(dt-RQ.avg)*.04;RQ.slow=RQ.avg>.0215?RQ.slow+dt:0;if(RQ.slow<2)return;
+  RQ.avg+=(dt-RQ.avg)*.04;RQ.slow=RQ.avg>.0215?RQ.slow+dt:0;if(RQ.slow<(MOB?1.2:2))return;
   RQ.slow=0;if(!RQ.a0)RQ.a0=RQ.avg;
   if(RQ.k>.7)RQ.k-=.13;
   else{RQ.end=true;if(RQ.avg>RQ.a0*.93)RQ.k=1;else{PP.on=false}}   // no gain: the screen or CPU is the limit, so go back to sharp
+  if(MOB){S.rq={g:GFX,k:RQ.k,e:RQ.end,p:GFX>0&&!PP.on};save()}
   renderer.setPixelRatio(RQ.base*RQ.k);resize()}
 function renderFrame(dt){
+  if(MOB&&GFX>0&&++RQ.n%(PP.on?2:3)===0)renderer.shadowMap.needsUpdate=true;      // shadows every other frame
   rqTick(dt);
   if(PP.on&&G.state==='play'&&!document.hidden){PP.avg+=(dt-PP.avg)*.03;PP.slow=PP.avg>.036?PP.slow+dt:0;if(PP.slow>5){PP.on=false}}   // weak device: drop the effects
   if(!PP.on){renderer.render(scene,camera);return}
@@ -2114,10 +2120,7 @@ let muzzle,flash;
    fg(Lh,[[-.026,-.046,-.268],[-.0425,-.018,-.29],[-.0405,.008,-.33]],.0115);
    lb(Lh,[-.012,-.058,-.262],[-.055,-.112,-.17],.03,.034,gl);lb(Lh,[-.05,-.104,-.182],[-.145,-.21,0],.039,.05,sl);lb(Lh,[-.142,-.205,-.01],[-.25,-.32,.25],.051,.062,sl);
    {const w=lb(Lh,[-.052,-.107,-.177],[-.0645,-.1215,-.151],.0405,.0415,pol);ball(Lh,.017,dm,[-.075,-.09,-.165],[1,1,1])}
-   {const K=new THREE.Group();knife.add(K);ball(K,.026,gl,[.026,-.014,.07],[.85,1.2,1.75]);ball(K,.02,gl,[.03,-.012,.108],[1,1.1,1.1]);
-    for(let i=0;i<4;i++){const z=.024+i*.0238,k=i===3?.93:1;fg(K,[[.031,-.004,z],[.027,-.034,z-.003],[.002,-.042,z-.004],[-.0235,-.026,z-.002],[-.021,-.004,z]],.0118*k)}
-    fg(K,[[.026,.01,.075],[.014,.0245,.044],[-.008,.024,.016]],.0125);
-    lb(K,[.03,-.014,.1],[.06,-.05,.19],.029,.034,gl);lb(K,[.0555,-.0445,.176],[.0645,-.0555,.204],.0405,.0415,pol);lb(K,[.058,-.048,.186],[.13,-.135,.41],.039,.051,sl);lb(K,[.128,-.132,.4],[.2,-.23,.66],.052,.063,sl);mergeKids(K)}
+   
    mergeKids(R);mergeKids(Lh)}
   muzzle=new THREE.Object3D();muzzle.position.set(0,.008,-.62);gun.add(muzzle);
   flash=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.02),new THREE.MeshBasicMaterial({color:0xfff2a8,transparent:true,opacity:.95}));
@@ -2142,43 +2145,78 @@ function vmParts(){
   mg.position.set(rl&&u<.4?-.34*off:-.05*off,-.3*off,.05*off);mg.rotation.x=-.5*off;mg.rotation.z=rl&&u<.4?1.5*off:0;mg.visible=!(rl&&u>.33&&u<.42);
   const toMag=rl?smo(.05,.17,u)*(1-smo(.64,.76,u)):0,toB=rl&&!sn?smo(.68,.75,u)*(1-smo(.84,.96,u)):0;
   VM.lh.position.set(-.02*toMag-.012*toB,-.09*toMag-.3*off+.055*toB,.2*toMag+.05*off+.3*toB);VM.lh.rotation.z=-.3*toMag-.25*toB;
-  let b=0,lift=0;
+  let b=0,lift=0;const du=!rl&&P.drawT>0?1-P.drawT/P.drawD:0,lu=!rl&&P.ginT>0?1-P.ginT/2.8:0,hb=sn?0:Math.max(smo(.26,.42,du)*(1-smo(.70,.92,du)),smo(.6,.67,lu)*(1-smo(.86,.93,lu)));
+  if(hb>0){VM.lh.position.set(-.012*hb,.055*hb,.3*hb+.05*Math.max(smo(.42,.54,du)*(1-smo(.58,.64,du)),.8*smo(.68,.73,lu)*(1-smo(.82,.845,lu))));VM.lh.rotation.z=-.25*hb}
   if(sn){const c=rl?(u-.66)/.28:P.fireCd>0&&P.fireCd<=1.0?(1.0-P.fireCd)/.72:0;
     if(c>0&&c<1){lift=smo(0,.18,c)*(1-smo(.82,1,c));b=smo(.18,.42,c)*(1-smo(.52,.8,c));if(!rl&&c>.42&&P.ejQ){P.ejQ=false;gxShot(1)}}
     VM.bolt2.position.z=.1+b*.095;VM.bolt2.rotation.z=lift*1.05;
     VM.rh.position.set(.05*lift,.075*lift,.012*lift+b*.095);VM.rh.rotation.z=.25*lift;
-  }else{b=rl?smo(.74,.8,u)*(1-smo(.82,.845,u)):Math.max(0,1-Math.abs(P.fireCd-.06)/.04)*(P.fireCd>0?1:0);
+  }else{b=rl?smo(.74,.8,u)*(1-smo(.82,.845,u)):Math.max(0,1-Math.abs(P.fireCd-.06)/.04)*(P.fireCd>0?1:0);if(hb>0)b=Math.max(b,smo(.42,.54,du)*(1-smo(.58,.62,du)),.8*smo(.68,.73,lu)*(1-smo(.82,.84,lu)));
     VM.bolt.position.z=b*.045;VM.rh.position.set(0,0,0);VM.rh.rotation.z=0}
   return{t:rl?smo(0,.16,u)*(1-smo(.84,1,u)):0,seat:rl?Math.max(0,1-Math.abs(u-.61)/.035)+Math.max(0,1-Math.abs(u-.83)/.03)*.7:0,lift}}
 function applyAgentVM(){const A=AGENTS[S.ag|0]||AGENTS[0];if(VM.sl.map){VM.sl.map=null;VM.sl.needsUpdate=true}VM.sl.color.setHex(A.sl);VM.gl.color.setHex(A.gl);VM.gt.color.setHex(A.gl).multiplyScalar(.6);MAT_SKIN.color.setHex(A.gl)}
 function applyGunVM(){const sn=P.gun===1;VM.rif.forEach(o=>o.visible=!sn);VM.sn.visible=sn;muzzle.position.z=sn?-1.05:-.62;flash.position.copy(muzzle.position)}
+/* ---- jointed knife hands. karambit: the ring sits on the index finger and the knife turns around it. others: forward grip, fingers open to flip or toss ---- */
+function pol0(){return VM.kpol||(VM.kpol=new THREE.MeshStandardMaterial({color:0x15181e,roughness:.6,metalness:.1}))}
+function buildKHand(kr){
+  const g=new THREE.Group(),gl=VM.gl,gt=VM.gt,sl=VM.sl,F=[];
+  const seg=(P,p,q,r1,r2,m)=>{const me=limb(P,p,q,r1,r2,m);me.geometry=cgeo(r1,r2,me.geometry.parameters.height,14);return me},ball=(P,r,m,p,s)=>{const me=new THREE.Mesh(sgeo(r),m);me.position.set(p[0],p[1],p[2]);if(s)me.scale.set(s[0],s[1],s[2]);P.add(me);return me};
+  const S=new THREE.Group(),A=new THREE.Group();g.add(S,A);
+  ball(S,.03,gl,[.058,.012,.045],[1.35,.72,1.05]);ball(S,.03,gl,[.058,.008,.078],[1.35,.78,1.05]);ball(S,.024,gl,[.032,.014,.062],[.75,.8,1.9]);ball(S,.029,gl,[.09,.008,.064],[1.1,.85,1.15]);
+  seg(S,[.075,.002,.092],[.048,-.012,.121],.0165,.0135,gl);mergeKids(S);
+  const T=new THREE.Group();T.position.set(.048,-.012,.121);g.add(T);ball(T,.0137,gl,[0,0,0]);seg(T,[0,0,0],[-.032,-.006,.009],.013,.011,gt);ball(T,.011,gt,[-.032,-.006,.009]);mergeKids(T);
+  A.position.set(.095,.007,.064);A.rotation.y=kr?0:.85;seg(A,[-.007,0,0],[.07,-.013,.006],.029,.034,gl);seg(A,[.063,-.012,.006],[.091,-.017,.008],.0405,.0415,pol0());seg(A,[.075,-.014,.007],[.325,-.082,.036],.039,.051,sl);seg(A,[.315,-.079,.035],[.95,-.28,.12],.052,.07,sl);mergeKids(A);
+  const fin=(b,L,r)=>{const J=[];let P=g;for(let i=0;i<3;i++){const j=new THREE.Group();j.position.set(i?-L[i-1]:b[0],i?0:b[1],i?0:b[2]);P.add(j);const k=1-i*.07;ball(j,r*k*1.03,gl,[0,0,0]);seg(j,[0,0,0],[-L[i],0,0],r*k,r*(k-.07),i===2?gt:gl);if(i===2)ball(j,r*(k-.07),gt,[-L[i],0,0]);J.push(j);P=j}F.push(J)};
+  fin([.03,kr?-.008:.014,kr?.1:.094],[.05,.034,.026],.0118);fin([.026,.02,.07],[.051,.05,.026],.012);fin([.026,.019,.046],[.05,.048,.025],.0116);fin([.028,.016,.023],[.046,.043,.022],.0106);
+  if(!kr){g.rotation.x=Math.PI;g.position.set(0,-.026,.071)}
+  knife.add(g);return{g,F,T,A}}
+// o: 0 = closed around the handle, 1 = index finger out and the rest in a fist.  th: turn of the knife on the finger
+function kPose(o,th,tw){
+  const F=VM.ki.F,L=(a,b)=>a+(b-a)*o,p=VM.kpart,f=F[0],w=Math.sin(th)*.07*o;
+  f[0].position.y=L(-.012,.012);f[0].rotation.set(0,Math.cos(th)*.05*o,L(.46,-.04)+w);f[1].rotation.z=L(1.15,.10);f[2].rotation.z=L(1.1,.16);
+  for(let i=1;i<4;i++){F[i][0].rotation.z=L(.22,1.22+i*.03);F[i][1].rotation.z=L(1.36,1.62);F[i][2].rotation.z=L(1.4,1.35)}VM.ki.T.rotation.z=.5*o;
+  const px=L(0,-.040),py=L(-.035,.013)-w*.03,pz=.1,c=Math.cos(th),s=Math.sin(th),cy=-.035,cz=.1;
+  p.rotation.set(th,0,(tw||0)*o);p.position.set(px,py-(cy*c-cz*s),pz-(cy*s+cz*c))}
+// forward grip: how far each finger is open (0..1), index first
+function gPose(a,b,c,d,t){const F=VM.kg2.F,v=[a,b,c,d];for(let i=0;i<4;i++){const o=clamp(v[i],0,1),L=(x,y)=>x+(y-x)*o;F[i][0].rotation.z=L(.2,-.12);F[i][1].rotation.z=L(1.3,.34);F[i][2].rotation.z=L(1.4,.3)}VM.kg2.T.rotation.set(0,(t||0)*.9,(t||0)*-.3)}
+const KA=[.17,-.115,-.5,-.8,-.9,-.35],KK=[
+ [[0,0,0,0,0,0,0],[.16,.10,.07,.05,.1,-.75,-.1],[.40,-.25,.05,-.15,-.25,.55,.0],[.56,-.36,-.03,-.09,-.3,.80,.05],[.8,-.10,-.03,.02,-.08,.3,.05],[1,0,0,0,0,0,0]],
+ [[0,0,0,0,0,0,0],[.16,-.28,.02,.02,-.35,1.0,.15],[.40,-.02,.09,-.15,.15,-.35,-.1],[.56,.12,.11,-.06,.3,-.95,-.2],[.8,.04,.02,.02,.08,-.25,-.05],[1,0,0,0,0,0,0]],
+ [[0,0,0,0,0,0,0],[.2,-.02,.14,.06,.5,-.1,-.45],[.36,-.06,.17,.02,.6,-.05,-.5],[.54,-.17,-.02,-.28,-.75,.10,.02],[.66,-.17,-.06,-.26,-.85,.12,.06],[1,0,0,0,0,0,0]]],
+ KI=[[0,0,0,0,0,0,0],[.08,-.04,.04,-.02,.1,-.15,-.05],[.22,-.10,.07,-.04,.15,-.45,.05],[.36,-.07,.09,-.05,.0,-.25,-.12],[.44,-.09,.05,-.03,.1,.05,-.2],[.56,-.14,.07,-.05,.15,-.5,.1],[.66,-.11,.05,-.02,.05,-.3,0],[.75,-.13,.05,.05,1.75,.05,-.05],[.85,-.135,.055,.05,1.95,.35,-.12],[.95,-.02,-.01,.01,.1,.05,.05],[1,0,0,0,0,0,0]];
+// pose of the karambit arm this frame: offsets from KA, how open the hand is, and the turn of the knife
+function kaPose(){
+  const PI=Math.PI,cl=x=>x<0?0:x>1?1:x,T=P.inspT||0,M=P.inspM||1,q=1-T/M,sg=(a,b)=>smo(a,b,q);let d=Z6,o=0,th=0,tw=0;
+  if(P.knifeT>0){const u=1-P.knifeT/.42,n=P.kN||0;d=KF(KK[n],u);if(n===2){o=smo(0,.08,u)*(1-smo(.3,.42,u));th=-smo(.02,.42,u)*PI*2}else{o=smo(.56,.66,u)*(1-smo(.88,.98,u));th=(n?1:-1)*smo(.56,.96,u)*PI*2}}
+  else if(T>0&&M<1){const e=cl(q/.86),a=1-Math.pow(1-e,2.2);o=1-smo(.72,.9,q);th=-a*PI*6;const r=Math.pow(1-cl(q/.5),3),k=hump(.8,.88,.89,1,q);d=[.10*r-.03*(1-r)*o,-.42*r+.03*o*(1-r)-.012*k,.08*r+.02*k,-.3*r+.1*k,-.5*r-.12*o,-.5*r]}
+  else if(T>0){d=KF(KI,q);o=smo(.02,.08,q)*(1-smo(.66,.71,q));th=-(q<.4?(.4*cl((q-.06)/.34)+.6*sg(.06,.4)):1)*PI*8+smo(.42,.68,q)*PI*6;tw=.22*hump(.42,.5,.58,.68,q);
+    if(q>.86){const b=smo(.86,.89,q)*(1-smo(.965,.995,q));o=Math.max(o,b);th-=smo(.87,.99,q)*PI*2}}
+  const c=o*.007;return{d:[d[0]+Math.cos(th)*c,d[1]+Math.sin(th)*c,d[2],d[3],d[4],d[5]+Math.sin(th)*.05*o],o,th,tw}}
 function knifeInsp(){
   const p=VM.kpart,T=P.inspT||0,M=P.inspM||1,sh=kskinOf(S.kskin).sh,F=VM.kr&&VM.kr.flip,PI=Math.PI;p.rotation.set(0,0,0);p.position.set(0,0,0);if(F)F.forEach(h=>h.rotation.x=0);
-  const cl=x=>x<0?0:x>1?1:x,ez=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},eo=x=>1-Math.pow(1-cl(x),3);
+  const W=(a,b,c)=>{knife.rotation.x+=a;knife.rotation.y+=b;knife.rotation.z+=c},cl=x=>x<0?0:x>1?1:x,ez=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},eo=x=>1-Math.pow(1-cl(x),3);
   const spin=(th,cy,cz)=>{const c=Math.cos(th),s=Math.sin(th);p.rotation.x=th;p.position.set(0,cy-(cy*c-cz*s),cz-(cy*s+cz*c))};      // turn around a fixed point of the knife
-  const kr=sh==='karambit',ring=th=>spin(th,-.035,.1),pin=th=>spin(th,0,-.045),setH=(a,b)=>{if(F){F[0].rotation.x=a;F[1].rotation.x=b}};
-  if(P.wpn!==1)return;
-  if(P.knifeT>0){const u=1-P.knifeT/.42;if((P.kN||0)===2){if(kr)ring(-ez(u/.45)*PI*2);else if(F){pin(-ez(u/.4)*PI*2);setH(0,-PI*Math.sin(cl(u/.4)*PI))}}else if((P.kN||0)===1&&kr)ring(ez(u/.4)*PI*2);return}
+  const kr=sh==='karambit',pin=th=>spin(th,0,-.045),setH=(a,b)=>{if(F){F[0].rotation.x=a;F[1].rotation.x=b}};
+  if(P.wpn!==1)return;if(!VM.ki){VM.ki=buildKHand(true);VM.kg2=buildKHand(false)}VM.ki.g.visible=kr;VM.kg2.g.visible=!kr;
+  if(kr){const k=kaPose();kPose(k.o,k.th,k.tw);return}gPose(0,0,0,0,0);
+  if(P.knifeT>0){const u=1-P.knifeT/.42;if((P.kN||0)===2){if(F){pin(-ez(u/.4)*PI*2);setH(0,-PI*Math.sin(cl(u/.4)*PI));const o=hump(0,.08,.3,.42,u);gPose(o*.3,o,o,o,o*.4)}}return}
   if(T<=0)return;const q=1-T/M,seg=(a,b)=>cl((q-a)/(b-a));
   if(M<1){   // drawing it
-    if(F){const a=ez(q/.8);pin(-a*PI*4);setH(PI*(1-a),-PI*(1-ez((q-.15)/.85)))}else if(kr)ring(-eo(q)*PI*6);else{const a=eo(q);spin(-a*PI*2,0,.04);p.rotation.z=(1-a)*1.2}return}
+    if(F){const a=ez(q/.8);pin(-a*PI*4);setH(PI*(1-a),-PI*(1-ez((q-.15)/.85)))}else{const a=eo(q/.85),o=1-smo(.55,.82,q);spin(-a*PI*4,-.004,.0);p.rotation.z=(1-a)*1.2;gPose(o*.35,o,o,o*.9,o*.5)}if(F){const o=1-smo(.7,.9,q),w=.5+.5*Math.sin(q*26);gPose(o*.25,o*(.45+.55*w),o*(.6+.4*w),o,o*(1-w)*.8)}return}
+  {const H=(a,b,c,d)=>smo(a,b,q)*(1-smo(c,d,q));                                     // fingers let go and catch again
+    if(F){const o=Math.max(H(0,.03,.17,.2),H(.27,.3,.45,.48),H(.48,.51,.6,.63),H(.62,.65,.77,.8)),w=.5+.5*Math.sin(q*70),t=H(.28,.31,.43,.47);gPose(Math.max(o*.25,t),o*(.45+.55*w),o*(.55+.45*w),o,Math.max(t,o*(1-w)*.7))}
+    else{const t=H(.25,.30,.47,.515),o=H(.81,.84,.95,.99);gPose(Math.max(t,o*.3),Math.max(t,o),Math.max(t,o),Math.max(t,o),Math.max(t,o*.4))}}
   if(F){
     if(q<.18){const u=seg(0,.18);pin(-ez(u)*PI*4);setH(0,-PI*Math.abs(Math.sin(u*PI*2)))}
     else if(q<.28){const u=ez(seg(.18,.28));setH(PI*u,-PI*u)}                                                       // snap shut
     else if(q<.48){const u=seg(.28,.48),j=4*u*(1-u);setH(PI,-PI);p.position.set(-.02*j,.2*j,-.03*j);p.rotation.set(-u*PI*2,Math.sin(u*PI)*.4,u*PI*4)}   // toss, two turns, catch
     else if(q<.62){const u=ez(seg(.48,.62));pin(-u*PI*4);setH(PI*(1-u),-PI*(1-cl(u*1.35-.2)))}                      // flick open
     else if(q<.8){const u=seg(.62,.8);pin(ez(u)*PI*4);setH(PI*Math.abs(Math.sin(u*PI*2)),0);p.rotation.z=Math.sin(u*PI)*.6}     // other hand-side roll
-    else{const u=seg(.8,1),s=Math.sin(ez(u)*PI);p.rotation.set(-s*.3,-s*.95,s*.5)}                                  // show the blade
-  }else if(kr){
-    if(q<.24)ring(-ez(seg(0,.24))*PI*6);
-    else if(q<.42){const u=seg(.24,.42);ring(ez(u)*PI*4);p.rotation.z=Math.sin(u*PI)*.55}
-    else if(q<.68){const u=seg(.42,.68),s=Math.sin(ez(u)*PI);p.rotation.set(-s*.4,-s*1.05+Math.sin(u*PI*2)*.25,s*.5)}
-    else if(q<.86){const u=seg(.68,.86),j=4*u*(1-u);ring(-ez(u)*PI*4);p.rotation.z=ez(u)*PI*2;p.position.y+=.05*j}
-    else ring(-ez(seg(.86,1))*PI*2)
+    else{const s=Math.sin(ez(seg(.8,1))*PI);W(-s*.15,s*.25,-s*1.0)}                                  // show the blade
   }else{
-    if(q<.24){const s=ez(seg(0,.24));p.rotation.set(-s*.3,s*1.1,s*.6)}
-    else if(q<.52){const u=seg(.24,.52),j=4*u*(1-u),s=1-ez(u);p.position.set(-.02*j,.24*j,-.05*j);p.rotation.set(-s*.3-ez(u)*PI*4,s*1.1,s*.6)}       // toss up, two flips, catch
-    else if(q<.82){const u=seg(.52,.82),s=Math.sin(ez(u)*PI);p.rotation.set(-s*.25,-s*1.15,s*(sh==='energy'?PI:.7))}
+    if(q<.24){const s=ez(seg(0,.24));W(-s*.1,s*.25,s*.95)}
+    else if(q<.52){const u=seg(.24,.52),j=4*u*(1-u),s=1-ez(u);p.position.set(-.02*j,.24*j,-.05*j);p.rotation.x=-ez(u)*PI*4;W(-s*.1,s*.25,s*.95)}       // toss up, two flips, catch
+    else if(q<.82){const u=seg(.52,.82),s=Math.sin(ez(u)*PI);W(-s*.2,-s*.35,-s*1.25)}
     else{const u=seg(.82,1);spin(-ez(u)*PI*2,0,.04)}
   }
 }
@@ -2822,7 +2860,7 @@ function knifeStrike(){
   if(best){sendHit(best.id,100,false,true);hitMark(true);SFX.stab();burst(best.rx,best.ry+1.1,best.rz,0xff4d5e,8)}
 }
 function shoot(){
-  const sn=P.gun===1;P.ammo--;P.ginT=0;if(me())me().invU=0;P.fireCd=GUNS[P.gun].cd*(P.boostT>0?.8:1);if(G.now-P.lastShot>.3)P.shotN=0;P.shotN++;P.lastShot=G.now;
+  const sn=P.gun===1;P.ammo--;P.ginT=0;P.drawT=0;if(me())me().invU=0;P.fireCd=GUNS[P.gun].cd*(P.boostT>0?.8:1);if(G.now-P.lastShot>.3)P.shotN=0;P.shotN++;P.lastShot=G.now;
   const mv=Math.hypot(P.vx,P.vz)/6.6;
   const sp=cheatOK()?0:sn?((P.ads>.9?.0004+mv*.02:.07+mv*.03)+(P.onGround?0:.06)):((.004+P.bloom+mv*.012)*(1-.85*P.ads)*(P.crouch?.6:1)+(P.onGround?0:.03))*(P.shotN===1&&mv<.3?.25:1);
   P.bloom=Math.min(.045,P.bloom+.007);
@@ -2973,12 +3011,12 @@ function KF(R,u){let i=0;const n=R.length;if(u<=R[0][0])return R[0].slice(1);if(
   for(let j=1;j<a.length;j++){const m0=p?(b[j]-p[j])/(b[0]-p[0])*h:0,m1=q?(q[j]-a[j])/(q[0]-a[0])*h:0;o.push((2*x3-3*x2+1)*a[j]+(x3-2*x2+x)*m0+(3*x2-2*x3)*b[j]+(x3-x2)*m1)}return o}
 const Z6=[0,0,0,0,0,0];
 const CLIP={
- draw:[[0,.14,-.44,.14,-1.35,.7,1.1],[.42,-.02,.045,-.05,.30,-.14,-.30],[.68,.004,-.012,.012,-.07,.04,.07],[1,...Z6]],
- drawS:[[0,-.26,-.42,.1,-.9,-.8,-1.0],[.48,.02,.035,-.03,.24,.1,.24],[.74,0,-.012,.01,-.05,0,-.05],[1,...Z6]],
- reload:[[0,...Z6],[.09,-.03,.05,.02,.30,.26,-.42],[.2,-.07,.075,.035,.44,.16,-1.0],[.32,-.05,.045,.045,.28,.42,-.46],[.5,-.05,.05,.03,.30,.40,-.44],[.585,-.05,.03,.035,.24,.40,-.42],[.62,-.045,.092,.03,.42,.36,-.40],[.7,-.02,.03,.03,.14,.14,.12],[.78,.01,.035,.015,.10,-.12,.46],[.84,.01,.03,.055,.17,-.14,.38],[.92,0,-.012,-.012,-.06,.01,-.06],[1,...Z6]],
- look:[[0,...Z6],[.1,-.08,.05,.0,.12,.55,.25],[.2,-.12,.08,.02,.24,1.0,.42],[.38,-.125,.085,.02,.27,1.12,.36],[.5,-.09,.10,.01,.45,.2,-.3],[.6,-.13,.05,.0,.22,-.22,-.5],[.76,-.135,.052,.0,.24,-.28,-.56],[.87,-.02,.06,-.03,.42,-.05,.1],[.94,0,-.015,.01,-.08,.02,.03],[1,...Z6]],
- k0:[[0,...Z6],[.15,.09,.06,.06,.15,-.55,.35],[.4,-.26,.06,-.2,-.1,.45,1.05],[.6,-.44,-.01,-.08,-.1,.8,1.35],[1,...Z6]],
- k1:[[0,...Z6],[.15,-.30,-.05,-.02,0,.75,1.1],[.4,-.02,.09,-.22,.15,-.1,-.35],[.6,.15,.14,-.08,.2,-.55,-.8],[1,...Z6]],
+ draw:[[0,.10,-.46,.16,-1.2,.9,1.3],[.24,-.035,.02,-.02,.36,.06,.05],[.42,-.045,.035,.0,.24,-.10,.42],[.54,-.035,.03,.055,.20,-.12,.46],[.62,-.03,.028,-.03,.10,-.06,.34],[.8,.004,-.012,.014,-.05,.03,-.05],[1,...Z6]],
+ drawS:[[0,-.24,-.44,.12,-1.0,-.7,-1.0],[.36,.0,.045,-.05,.34,.12,.30],[.6,.01,.015,.03,.06,.04,-.10],[.8,0,-.010,-.006,-.04,0,.03],[1,...Z6]],
+ reload:[[0,...Z6],[.07,.012,-.018,.02,-.07,-.04,.10],[.17,-.05,.07,.04,.40,.22,-.62],[.25,-.075,.085,.03,.50,.14,-1.05],[.34,-.05,.04,.045,.30,.42,-.40],[.5,-.05,.05,.03,.32,.40,-.46],[.575,-.05,.025,.04,.22,.40,-.40],[.61,-.045,.105,.025,.46,.35,-.42],[.69,-.02,.03,.03,.14,.12,.16],[.77,.01,.038,.01,.12,-.14,.50],[.83,.01,.03,.065,.18,-.15,.40],[.87,.005,.02,-.03,.02,-.05,.16],[.94,0,-.012,.008,-.05,.01,-.04],[1,...Z6]],
+ look:[[0,...Z6],[.05,.01,-.015,.01,-.05,-.05,-.06],[.15,-.115,.075,.02,.22,.95,.40],[.27,-.125,.085,.02,.26,1.12,.36],[.36,-.12,.085,.02,.30,1.05,.28],[.45,-.09,.11,.0,.55,.25,-.25],[.54,-.135,.055,.0,.24,-.22,-.52],[.64,-.12,.06,.0,.24,-.20,-.25],[.73,-.10,.06,.03,.20,-.16,.42],[.81,-.10,.062,.03,.20,-.17,.46],[.845,-.09,.055,-.02,.12,-.12,.34],[.92,.0,-.02,.012,-.09,.02,-.05],[1,...Z6]],
+ k0:[[0,...Z6],[.15,.12,.09,.07,.25,-.65,.1],[.38,-.22,.05,-.17,-.05,.55,.30],[.55,-.34,-.03,-.10,-.15,.80,.30],[.8,-.10,-.03,.02,-.05,.25,.1],[1,...Z6]],
+ k1:[[0,...Z6],[.15,-.28,-.03,-.02,-.1,.85,.35],[.38,-.02,.08,-.20,.15,-.05,-.15],[.55,.13,.13,-.08,.3,-.65,-.35],[.8,.04,.02,.02,.05,-.15,-.05],[1,...Z6]],
  k2:[[0,...Z6],[.2,.05,.12,.13,.7,-.1,-.15],[.4,-.15,.07,-.36,-.15,.18,.55],[.58,-.15,.05,-.33,-.25,.2,.6],[1,...Z6]],
  // left hand skill gestures: throw, open palm, clench at the chest, slam
  c:[[[0,-.34,-.5,-.2,.2,0,0],[.26,-.23,-.03,-.34,.75,.2,.35],[.5,-.03,-.1,-.62,-.25,-.25,-.2],[.66,-.04,-.2,-.6,-.5,-.25,-.2],[1,-.3,-.55,-.3,0,0,0]],
@@ -3005,7 +3043,7 @@ function vmPose(dt,bobX,bobY,sp){
     const q=vmParts(),sx=clamp(RC.sx,-.09,.09)*br,sy=clamp(RC.sy,-.07,.07)*br,lf=q.lift*h,sn=P.gun===1;
     const d=P.drawT>0?KF(sn?CLIP.drawS:CLIP.draw,1-P.drawT/P.drawD):Z6,r=P.reloadT>0?KF(CLIP.reload,1-P.reloadT/GUNS[P.gun].rl):Z6,l=P.ginT>0?KF(CLIP.look,1-P.ginT/2.8):Z6,k=i=>d[i]+(r[i]+l[i])*(sn?.8:1)*(i<3?h:1);
     // sprint: weapon swept across the chest and pumping with the stride
-    const px=-.05*sr+s1*.032*sr,py=-.05*sr+Math.abs(c1)*.03*sr,prx=-.30*sr+Math.abs(c1)*.07*sr,pry=.62*sr+s1*.09*sr,prz=.30*sr+c1*.06*sr;
+    const px=-.045*sr+s1*.026*sr,py=-.075*sr+Math.abs(c1)*.034*sr,prx=.46*sr-Math.abs(c1)*.10*sr,pry=.36*sr+s1*.07*sr,prz=.34*sr+c1*.07*sr;
     gun.position.set(.21*h+bobX+px+k(0)+sx*.28-.05*sl*h+dX*ds*-.05*h+.05*cw*h+Math.sin(tm*.9)*.0016*br,
       -.19*h-.074*a+bobY+py+k(1)-sy*.2+al*h+.015*sl*h-.05*ds*h-.07*cw*h+Math.sin(tm*1.7)*.0022*br-RC.land*.065*h,
       -.42+.1*a+RC.z+k(2)+.04*sr+.09*ds*dZ*h+.05*cw*h);
@@ -3016,12 +3054,15 @@ function vmPose(dt,bobX,bobY,sp){
   }else{
     const sh=kskinOf(S.kskin).sh,kr=sh==='karambit',bs=sh==='balisong',ins=P.inspT>0&&P.inspM>1?clamp(Math.min(P.inspT/.25,(P.inspM-P.inspT)/.25),0,1):0;
     const bx=kr?.25:bs?.26:.28,by=kr?-.205:bs?-.2:-.19,rx=kr?.32:bs?.25:.15,ry=kr?.38:bs?.42:.5,rz=kr?-.38:bs?-.6:-.9,n=P.kN||0,u=1-P.knifeT/.42,k=P.knifeT>0?KF(CLIP['k'+n],u):Z6,dw=P.drawT>0?1-P.drawT/P.drawD:1,dd=(1-dw)*(1-dw);
+    const kd=kr?kaPose().d:Z6;
+    if(kr){knife.rotation.order='YZX';knife.position.set(KA[0]+bobX+kd[0]+s1*.045*sr-.03*sr,KA[1]+bobY+kd[1]+al-Math.abs(c1)*.028*sr-.03*sr-.05*ds-.05*cw,KA[2]+kd[2]+.05*sr+.08*ds-c1*.03*sr);
+      knife.rotation.set(KA[3]+kd[3]+.35*sr-al*2+c1*.10*sr,KA[4]+kd[4]+.3*sr+s1*.12*sr+.2*sl,KA[5]+kd[5]+.12*sr-VX.lean*.1-al*1.5+.3*sl)}else{knife.rotation.order='XYZ';
     knife.position.set(bx-.1*ins+bobX+k[0]+s1*.035*sr+.12*dd,by+.07*ins+bobY+k[1]-.34*dd+al-Math.abs(c1)*.02*sr-.05*ds-.05*cw,-.4-.04*ins+k[2]+.1*sr+.08*ds);
-    knife.rotation.set(rx-.2*ins+k[3]-1.1*dd+.45*sr-al*2,ry+1.1*ins+k[4]-.25*sr,rz-rz*ins+k[5]+.8*dd+.25*sr+s1*.08*sr+.4*sl-VX.lean*.1);
-    const v=VM.kps||(VM.kps=[]),p=knife.position,r=knife.rotation,t=[p.x,p.y,p.z,r.x,r.y,r.z],f=v.on?1-Math.exp(-46*dt):1;for(let i=0;i<6;i++)v[i]=f===1?t[i]:v[i]+(t[i]-v[i])*f;v.on=true;p.set(v[0],v[1],v[2]);r.set(v[3],v[4],v[5]);
+    knife.rotation.set(rx*(1-ins)+.95*ins+k[3]-1.1*dd+.45*sr-al*2,ry*(1-ins)+.42*ins+k[4]-.25*sr,rz*(1-ins)-.55*ins+k[5]+.8*dd+.25*sr+s1*.08*sr+.4*sl-VX.lean*.1)}
+    if(VM.kpo!==kr){VM.kpo=kr;if(VM.kps)VM.kps.on=false}const v=VM.kps||(VM.kps=[]),p=knife.position,r=knife.rotation,t=[p.x,p.y,p.z,r.x,r.y,r.z],f=v.on?1-Math.exp(-46*dt):1;for(let i=0;i<6;i++)v[i]=f===1?t[i]:v[i]+(t[i]-v[i])*f;v.on=true;p.set(v[0],v[1],v[2]);r.set(v[3],v[4],v[5]);
     const o=P.knifeT>0?hump(.18,.34,.45,.75,u):0,T=VM.tr;if(o>.01){T.visible=true;const kc=kskinOf(S.kskin);VM.trM.color.setHex(kc.e||0xffffff);VM.trM.opacity=o*.42;
       if(n===0){T.position.set(-.02,-.16,-.62);T.rotation.set(-1.0,0,.25+u*2.1);T.scale.set(1,1,1)}else if(n===1){T.position.set(0,-.12,-.62);T.rotation.set(-.8,.2,2.6-u*2.1);T.scale.set(1,-1,1)}else{T.position.set(.04,-.1,-.6);T.rotation.set(.1,1.15,.2+u*1.6);T.scale.set(.8,.8,.8)}}else T.visible=false;
-    knifeInsp()}
+    knifeInsp();if(!kr)VM.kg2.A.rotation.y=clamp(.5+knife.rotation.y,.3,1.75)}      // the wrist bends so the forearm stays on the player's side
   if(P.wpn!==1){if(VM.kps)VM.kps.on=false;VM.tr.visible=false}
   // casting hand
   const C=VM.cast;if(P.castT>0){const k=KF(CLIP.c[P.castK|0],cu),nd=!!P.castN,rel=(P.castK|0)===0?.5:.62;C.visible=true;C.position.set(k[0]+bobX,k[1]+bobY,k[2]);C.rotation.set(k[3],k[4],k[5]);
@@ -3061,6 +3102,8 @@ function animEnt(e,m,dt){
   // vertical speed tells jumps and landings apart from stairs
   const vy=clamp((e.ry-m.oy)/Math.max(dt,.001),-20,20);m.oy=e.ry;m.vyF+=(vy-m.vyF)*ez(16);const air=Math.abs(m.vyF)>2.6||m.airA>.5&&Math.abs(m.vyF)>1.1;
   if(!air&&m.airA>.55&&m.vyF>-1.2&&m.vyF<1.2&&!m.ld){m.land=Math.min(1,m.airA);m.ld=1}if(air)m.ld=0;m.airA+=((air?1:0)-m.airA)*ez(air?13:16);m.land*=Math.exp(-6.5*dt);
+  {const dv=clamp((e.spd-(m.sv||0))*3,-6,6);m.sv=(m.sv||0)+(e.spd-(m.sv||0))*ez(7);m.ac=(m.ac||0)+(dv-(m.ac||0))*ez(12);let ty=angDiff(m.ry0==null?e.ryaw:m.ry0,e.ryaw)/Math.max(dt,.001);m.ry0=e.ryaw;m.tr=(m.tr||0)+(clamp(ty,-7,7)-(m.tr||0))*ez(9)}
+  {const wk=e.wpn*2+(e.gun?1:0);if(m.wo==null)m.wo=wk;if(wk!==m.wo){m.wo=wk;m.swT=.42}m.swT=Math.max(0,(m.swT||0)-dt)}
   const crouch=e.slide&&e.spd<4,slid=e.slide&&!crouch,run=clamp((e.spd-5.5)/3,0,1),mv=Math.min(1,e.spd/4.5),A=m.airA,LD=m.land;
   m.slA+=((slid?1:0)-m.slA)*ez(15);const sl=m.slA;
   let ly=0,dirS=1,lx=0;
@@ -3082,14 +3125,15 @@ function animEnt(e,m,dt){
   m.legL.rotation.y=m.legY;m.legR.rotation.y=m.legY;m.legL.rotation.z=-.05-m.lx*.05;m.legR.rotation.z=.05-m.lx*.05;
   // hips lean into the direction of travel
   const fwd=e.spd>.8?C1(angDiff(e.ryaw,Math.atan2(-e.rvx,-e.rvz)))*mv:0,bx=sl*1.02-(run*.13*fwd+D*.3*fwd)*(1-sl),bz=(-m.lx*(.07+run*.07)-m.lx*D*.25)*(1-sl)+sl*.12;
-  m.body.rotation.x+=(bx-m.body.rotation.x)*k3;m.body.rotation.z+=(bz-m.body.rotation.z)*k3;m.body.rotation.y=S1(ph)*.07*mv*(1-sl);m.body.position.y+=(by-m.body.position.y)*k5;m.body.position.x=S1(ph)*.012*mv;
+  m.body.rotation.x+=(bx-m.ac*.045*fwd*(1-sl)-m.body.rotation.x)*k3;m.body.rotation.z+=(bz+m.tr*.018*mv*(1-sl)-m.body.rotation.z)*k3;m.body.rotation.y=S1(ph)*.07*mv*(1-sl);m.body.position.y+=(by-m.body.position.y)*k5;m.body.position.x=S1(ph)*.012*mv;
   m.pt+=(clamp(e.pitch||0,-1.2,1.2)-m.pt)*ez(12);
   const tm=G.now+(e.anim0||(e.anim0=Math.random()*9)),br=S1(tm*1.9),lean=run*.12*fwd+(crouch?.16:0)+LD*.28;
   let ux=m.pt*.7-lean+br*.01-sl*.72+A*.06,uy=-m.legY*.2+S1(tm*.6)*.03-S1(ph)*.1*mv,uz=C1(ph)*.035*mv+m.lx*.05;
   // arms: weapon raised, carried low while sprinting, or used
-  let ax=run*(1-sl)*fwd*-.5+br*.012+A*.1,ay=run*(1-sl)*fwd*.5+S1(ph)*.09*run,az=run*(1-sl)*fwd*.12,l0=0,l1=0,l2=0,e0=0;
+  let ax=run*(1-sl)*fwd*(e.wpn?-.45:.42)+br*.012+A*.1+Math.abs(C1(ph))*.07*run,ay=run*(1-sl)*fwd*.42+S1(ph)*.12*run,az=run*(1-sl)*fwd*.2,l0=0,l1=0,l2=0,e0=0;
   if(e.wpn){ax+=-.12;ay+=.28;l0-=.35;l1-=.5;e0+=.35}
   l0+=sl*.35+A*(e.wpn?.5:0)+D*-.5;l2+=-sl*.75;ax+=-D*.25;
+  if(m.swT>0){const u=1-m.swT/.42,w=hump(0,.12,.2,.75,u);ax-=1.05*w;az+=.55*w;ay-=.25*w;uy-=.16*w;ux-=.08*w}
   if(ak==='rl'){const o=hump(0,.12,.86,1,au),bt=hump(.14,.28,.42,.58,au);ax+=-.18*o;az+=.38*o;ay+=-.12*o;ux-=.05*o;l0-=1.05*bt;l2-=.25*bt;e0-=.35*bt;ax+=.12*hump(.56,.6,.62,.7,au);m.hdA=-.3*o}
   else if(ak==='kn'){const n=e.knN||0,w=hump(0,.16,.18,.34,au),q=hump(.18,.42,.6,1,au);if(n===2){ax+=.55*w-.35*q;ux-=.28*q;ay-=.1*q}else{const s=n?-1:1;ay+=-s*.75*w+s*1.05*q;uy+=-s*.25*w+s*.45*q;ux-=.12*q}}
   else if(ak==='th'||ak==='c0'){const w=hump(0,.28,.32,.5,au),q=hump(.32,.5,.62,1,au);l0+=2.3*w+1.35*q;l2-=.5*w;e0+=.9*w-.3*q;uy+=.4*w-.35*q;ux+=.1*w-.16*q;ax-=.2*(w+q);ay-=.25*(w+q)}
@@ -3159,7 +3203,7 @@ function press(role,down){
   if(role==='fire')I.fire=down;
   else if(role==='aim'){if(S.aimToggle){if(down){I.aim=!I.aim;$('b_aim').classList.toggle('lock',I.aim)}}else I.aim=down}
   else if(role==='sprint'){if(down){I.sprint=!I.sprint;if(I.sprint){I.aim=false;$('b_aim').classList.remove('lock');I.duck=false;$('b_slide').classList.remove('lock')}$('b_sprint').classList.toggle('lock',I.sprint)}}
-  else if(down){if(role.indexOf('sk')===0)useSkill(+role[2]);else if(role==='swap')cycleWpn();else if(role==='gun'){if(P.wpn===0)toggleGun();else selectWpn(0)}else if(role==='knife'){if(P.wpn===1&&P.knifeT<=0)P.inspT=P.inspM=({karambit:2.9,balisong:3.3})[kskinOf(S.kskin).sh]||2.5;else selectWpn(1)}else if(role==='dash')doDash();else if(role==='nade')throwNade();else if(role==='jump')I.jumpQ=true;else if(role==='slide'){if(Math.hypot(I.mx,I.my)>.2){I.slideQ=true;I.duck=false}else I.duck=!I.duck;$('b_slide').classList.toggle('lock',I.duck)}else if(role==='reload')I.reloadQ=true}
+  else if(down){if(role.indexOf('sk')===0)useSkill(+role[2]);else if(role==='swap')cycleWpn();else if(role==='gun'){if(P.wpn===0)toggleGun();else selectWpn(0)}else if(role==='knife'){if(P.wpn===1&&P.knifeT<=0)P.inspT=P.inspM=({karambit:4.2,balisong:3.3})[kskinOf(S.kskin).sh]||2.5;else selectWpn(1)}else if(role==='dash')doDash();else if(role==='nade')throwNade();else if(role==='jump')I.jumpQ=true;else if(role==='slide'){if(Math.hypot(I.mx,I.my)>.2){I.slideQ=true;I.duck=false}else I.duck=!I.duck;$('b_slide').classList.toggle('lock',I.duck)}else if(role==='reload')I.reloadQ=true}
 }
 function releaseAll(){for(const id in touches)delete touches[id];joyId=null;$('joy').hidden=true;I.mx=I.my=0;I.fire=false;I.duck=false;$('b_slide').classList.remove('lock');for(const k in kb)kb[k]=false;
   document.querySelectorAll('.tb.dn').forEach(e=>e.classList.remove('dn'))}
@@ -3514,7 +3558,7 @@ function renderSet(){
   seg($('st_mode'),[['pc','컴퓨터'],['mobile','모바일']],S.mode,v=>{setMode(v);renderSet()});
   $('st_layout').hidden=$('st_asr').hidden=S.mode==='pc';seg($('st_ass'),[[false,'끔'],[true,'켬']],S.assist!==false,v=>{S.assist=v;save();renderSet()});
   seg($('st_aim'),[[true,'누르면 전환'],[false,'누르는 동안']],S.aimToggle,v=>{S.aimToggle=v;save();renderSet()});
-  seg($('st_gfx'),[[0,'낮음'],[1,'중간'],[2,'높음']],S.gfx,v=>{S.gfx=v;save();renderSet();
+  seg($('st_gfx'),[[0,'낮음'],[1,'중간'],[2,'높음']],S.gfx,v=>{S.gfx=v;S.rq=null;save();renderSet();
     if(G.state==='play')toast('경기가 끝나고 게임을 다시 열면 적용됩니다');else{toast('그래픽 적용 중...');setTimeout(()=>location.reload(),300)}});
   $('st_fsrow').hidden=S.mode!=='pc';
   seg($('st_fs'),[[true,'켬'],[false,'끔']],S.fs!==false,v=>{S.fs=v;save();renderSet()});
@@ -3863,6 +3907,7 @@ try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessag
     while(d>0&&G.state==='play'){const q=Math.min(.04,d);d-=q;try{step(q)}catch(e){ERRS.push(String(e&&e.stack||e));break}}}}catch(e){}
 function frame(t){
   requestAnimationFrame(frame);
+  if(MOB&&G.state!=='play'&&t-last<30)return;                                     // menus at 30 fps: less heat and battery
   const dt=Math.min(.05,(t-last)/1000);last=t;if(dt<=0)return;
   try{step(dt)}catch(e){ERRS.push(String(e&&e.stack||e));$('err').textContent=ERRS.slice(-3).join('\n')}
   skinFx(dt);gxTick(dt);
