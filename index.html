@@ -18,13 +18,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* ---------- menus ---------- */
 #ui{position:fixed;inset:0;z-index:20}
 .scr{position:absolute;inset:0;display:flex;padding:1.2rem max(1.4rem,env(safe-area-inset-right)) 1.2rem max(1.4rem,env(safe-area-inset-left));gap:1.2rem;overflow:auto}
-#s_agents{background:linear-gradient(90deg,rgba(11,14,20,.93) 0%,rgba(11,14,20,.72) 40%,rgba(11,14,20,0) 68%);flex-direction:column;justify-content:center;align-items:flex-start;gap:.8rem}
+#s_agents{background:linear-gradient(90deg,rgba(11,14,20,.93) 0%,rgba(11,14,20,.72) 40%,rgba(11,14,20,0) 68%);flex-direction:column;align-items:flex-start;gap:.8rem}
 .ags{display:grid;grid-template-columns:repeat(3,minmax(5.5rem,8.4rem));gap:.5rem}
 .ag{position:relative;border:2px solid var(--line);background:linear-gradient(160deg,var(--ac) -60%,rgba(18,24,36,.92) 70%);border-radius:.35rem;overflow:hidden;padding:0;text-align:left;transition:transform .12s,border-color .12s}
 .ag img{width:100%;aspect-ratio:1.12;object-fit:cover;display:block}.ag b{position:absolute;left:.45rem;bottom:.25rem;font-size:.95rem;font-style:italic;text-shadow:0 1px 4px #000}.ag small{position:absolute;left:.45rem;top:.3rem;font-size:.62rem;font-weight:800;opacity:.85;text-shadow:0 1px 3px #000}
 .ag.on{border-color:var(--volt);transform:translateY(-2px);box-shadow:0 0 0 2px rgba(255,214,10,.25)}
-.agi{max-width:26.2rem}.agi h3{font-size:1.5rem}.agi p{margin:.25rem 0 .6rem;font-size:.85rem;color:#cfd6e4;line-height:1.5}.agsk{display:flex;gap:.5rem}.agsk div{flex:1;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:.3rem;padding:.4rem .5rem;font-size:.7rem;line-height:1.4;color:var(--mut)}.agsk b{display:block;color:#fff;font-size:.85rem}
-#s_menu{background:linear-gradient(90deg,rgba(11,14,20,.94) 0%,rgba(11,14,20,.7) 42%,rgba(11,14,20,0) 75%);flex-direction:column;justify-content:center;align-items:flex-start}
+.agi{max-width:26.2rem}.agi h3{font-size:1.5rem}.agi p{margin:.25rem 0 .6rem;font-size:.85rem;color:#cfd6e4;line-height:1.5}.agsk{display:flex;gap:.5rem}.agsk div{flex:1;background:rgba(18,24,36,.82);border:1px solid var(--line);border-radius:.3rem;padding:.4rem .5rem;font-size:.7rem;line-height:1.4;color:#c3cbda}.agsk b{display:block;color:#fff;font-size:.85rem}
+#s_menu{background:linear-gradient(90deg,rgba(11,14,20,.94) 0%,rgba(11,14,20,.7) 42%,rgba(11,14,20,0) 75%);flex-direction:column;align-items:flex-start}
 .skins{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem}.logo{font-size:3.3rem;line-height:.9;font-weight:900;font-style:italic;letter-spacing:-.02em;text-shadow:0 .2rem 0 rgba(0,0,0,.5)}
 .logo b{color:var(--volt)}
 .tagline{color:var(--mut);margin:.2rem 0 .6rem;font-size:.85rem;letter-spacing:.3em}
@@ -202,7 +202,11 @@ body.notouch .tb{display:none}
 #hud.edit .tb{display:flex!important;touch-action:none}
 #hud.edit .tb.sel{border-color:var(--volt);box-shadow:0 0 0 3px rgba(255,214,10,.35)}
 #editbar{position:absolute;left:50%;top:.8rem;transform:translateX(-50%);display:flex;gap:.5rem;align-items:center;background:var(--panel);padding:.5rem .8rem;border:1px solid var(--line);font-size:.8rem;white-space:nowrap}
-@media (orientation:portrait){.cols{grid-template-columns:1fr}.logo{font-size:3rem}}
+#s_agents>*,#s_menu>*{flex-shrink:0}
+#s_agents>:first-child,#s_menu>:first-child{margin-top:auto}#s_agents>.agi,#s_menu>.menuBtns{margin-bottom:auto}
+#ag_ok{position:fixed;z-index:3;right:max(1.4rem,env(safe-area-inset-right));bottom:max(1.2rem,env(safe-area-inset-bottom));font-size:1.2rem;padding:.9rem 2rem;min-width:10rem}
+@media (max-height:560px) and (orientation:landscape){#s_agents{gap:.5rem;padding-top:.7rem;padding-bottom:.7rem}.ags{grid-template-columns:repeat(6,1fr);width:56vw;gap:.35rem}.ag b{font-size:.8rem}.agi{max-width:56vw}.agi h3{font-size:1.2rem}.agi p{margin:.15rem 0 .4rem;font-size:.78rem}}
+@media (orientation:portrait){#s_agents{padding-bottom:6rem}.cols{grid-template-columns:1fr}.logo{font-size:3rem}}
 </style>
 </head>
 <body>
@@ -418,9 +422,10 @@ body.notouch .tb{display:none}
 
   <!-- agents -->
   <section class="scr" id="s_agents" hidden>
-    <div class="row"><h2>요원 선택</h2><button class="btn sm pri" data-back>확인</button></div>
+    <div class="row"><h2>요원 선택</h2></div>
     <div class="ags" id="ag_list"></div>
     <div class="agi" id="ag_info"></div>
+    <button class="btn pri" id="ag_ok" data-back>확인</button>
   </section>
 
   <!-- skins -->
