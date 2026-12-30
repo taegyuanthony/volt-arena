@@ -88,7 +88,7 @@ table.board tr.me td{color:var(--volt)}
 #hud{position:fixed;inset:0;z-index:10;touch-action:none;overflow:hidden}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,0,30,0) 45%,rgba(255,0,30,.7) 100%);opacity:0;pointer-events:none}
 #skills{position:absolute;right:1rem;bottom:1rem;display:none;gap:.4rem;pointer-events:none}
-body.notouch #skills{display:flex}
+body.notouch #skills{display:flex;left:46.5%;right:auto;transform:translateX(-50%);bottom:.8rem;gap:.3rem}body.notouch #skills .sk{width:3.5rem;height:3.5rem;border-width:1.5px;background:rgba(10,14,22,.5)}body.notouch #skills .sk em svg{width:1.15rem;height:1.15rem}body.notouch #skills .sk span{font-size:.6rem;margin-top:0}body.notouch #ammo{left:auto;right:.9rem;transform:none;text-align:right;bottom:.8rem}body.notouch #slots{flex-direction:column;gap:.2rem;align-items:flex-end}body.notouch #slots button{padding:.1rem .5rem;font-size:.66rem}body.notouch #stt{bottom:5.2rem;left:46.5%}
 #skills .sk{width:4.3rem;height:4.3rem;background:rgba(10,14,22,.6);border:2px solid rgba(124,255,107,.55);border-radius:.4rem;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-weight:900;font-style:italic;font-size:.72rem;text-shadow:0 1px 2px #000}
 #mini{position:absolute;left:max(.8rem,env(safe-area-inset-left));top:3.5rem;width:min(24vh,11rem);height:min(24vh,11rem);pointer-events:none;border-radius:.4rem;background:rgba(10,14,22,.35)}
 #skills .sk em{font-style:normal;font-size:1.5rem;line-height:1.35rem}#skills .sk span{font-size:.66rem;margin-top:.15rem}
@@ -1317,13 +1317,16 @@ function rqTick(dt){   // under ~46 fps: lower the 3D resolution step by step be
   else{RQ.end=true;if(RQ.avg>RQ.a0*.93)RQ.k=1;else{PP.on=false}}   // no gain: the screen or CPU is the limit, so go back to sharp
   if(MOB){S.rq={g:GFX,k:RQ.k,e:RQ.end,p:GFX>0&&!PP.on};save()}
   renderer.setPixelRatio(RQ.base*RQ.k);resize()}
+const _df=()=>renderer.getContext().depthRange(0,.06),_dr=()=>renderer.getContext().depthRange(0,1),_vf=o=>{if((o.isMesh||o.isSprite)&&o.onBeforeRender!==_df){o.onBeforeRender=_df;o.onAfterRender=_dr}};
+function vmFront(){for(const c of camera.children)if(c.visible)c.traverse(_vf)}
 function renderFrame(dt){
   if(MOB&&GFX>0&&++RQ.n%(PP.on?2:3)===0)renderer.shadowMap.needsUpdate=true;      // shadows every other frame
   rqTick(dt);
   if(PP.on&&G.state==='play'&&!document.hidden){PP.avg+=(dt-PP.avg)*.03;PP.slow=PP.avg>.036?PP.slow+dt:0;if(PP.slow>5){PP.on=false}}   // weak device: drop the effects
-  if(!PP.on){renderer.render(scene,camera);return}
+  if(!PP.on){vmFront();renderer.render(scene,camera);return}
   const s=renderer.getDrawingBufferSize(PP.sz||(PP.sz=new THREE.Vector2()));
   if(PP.rt.width!==s.x||PP.rt.height!==s.y){PP.rt.setSize(s.x,s.y);for(const r of PP.a)r.setSize(Math.max(1,s.x>>2),Math.max(1,s.y>>2));for(const r of PP.b)r.setSize(Math.max(1,s.x>>4),Math.max(1,s.y>>4))}
+  vmFront();
   const sm=renderer.shadowMap.autoUpdate;
   renderer.setRenderTarget(PP.rt);renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;
   ppPass(PP.mB,PP.rt,PP.a[0]);const d=PP.mG.uniforms.d.value;d.set(1,0);ppPass(PP.mG,PP.a[0],PP.a[1]);d.set(0,1);ppPass(PP.mG,PP.a[1],PP.a[0]);
@@ -1484,9 +1487,9 @@ if(GFX>0&&renderer){
   const rad=(n,st)=>{const c=gxC(n),g=c.getContext('2d'),gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);st.forEach(s=>gr.addColorStop(s[0],s[1]));g.fillStyle=gr;g.fillRect(0,0,n,n);return new THREE.CanvasTexture(c)};
   GX.dot=rad(32,[[0,'rgba(255,255,255,1)'],[.4,'rgba(255,255,255,.6)'],[1,'rgba(255,255,255,0)']]);
   const smokeT=rad(64,[[0,'rgba(255,255,255,.8)'],[.5,'rgba(255,255,255,.35)'],[1,'rgba(255,255,255,0)']]);
-  const holeT=rad(64,[[0,'rgba(0,0,0,1)'],[.18,'rgba(10,10,10,.95)'],[.3,'rgba(40,36,32,.7)'],[.6,'rgba(30,28,26,.25)'],[1,'rgba(0,0,0,0)']]);
+  const holeT=rad(64,[[0,'rgba(8,7,6,1)'],[.30,'rgba(14,12,11,1)'],[.36,'rgba(120,108,94,.8)'],[.50,'rgba(110,100,88,.35)'],[.66,'rgba(90,82,72,.06)'],[1,'rgba(0,0,0,0)']]);
   for(let i=0;i<16;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeT,color:0xb4b4b4,transparent:true,depthWrite:false}));m.visible=false;scene.add(m);GX.smoke.push({m,life:0,max:1,s:.3})}
-  const hg=new THREE.PlaneGeometry(.13,.13),hm=new THREE.MeshBasicMaterial({map:holeT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const hg=new THREE.PlaneGeometry(.06,.06),hm=new THREE.MeshBasicMaterial({map:holeT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   for(let i=0;i<70;i++){const m=new THREE.Mesh(hg,hm);m.visible=false;scene.add(m);GX.decals.push(m)}
   const sg=new THREE.CylinderGeometry(.006,.006,.03,6),sm=new THREE.MeshStandardMaterial({color:0xd0a040,metalness:.9,roughness:.3});
   for(let i=0;i<12;i++){const m=new THREE.Mesh(sg,sm);m.visible=false;scene.add(m);GX.shells.push({m,life:0,vx:0,vy:0,vz:0,fy:0})}
@@ -2338,16 +2341,16 @@ function gnMove(sh){
   const t=H(.33,.36,.465,.50);f=[t,t,t,t,t];if(q>.35&&q<.49){const u=seg(.35,.49),j=4*u*(1-u);p.position.set(0,-.17*j,0);p.rotation.x=-u*PI*2}
   return done(KF(GM.ins,q))}
 // slash trail: a ribbon through the places the real blade has just been (camera space)
-const KTIP={karambit:[-.161,-.147,-.02,-.06],tac:[0,-.34,0,-.16],dagger:[0,-.39,0,-.18],energy:[0,-.54,0,-.2],cleaver:[-.08,-.27,-.05,-.12],stiletto:[0,-.44,0,-.2],balisong:[0,-.26,0,-.12],katana:[.07,-.62,0,-.3],gut:[0,-.35,0,-.16]},RBN=12,RBS=5;
+const KTIP={karambit:[-.161,-.147,-.02,-.06],tac:[0,-.34,0,-.16],dagger:[0,-.39,0,-.18],energy:[0,-.54,0,-.2],cleaver:[-.08,-.27,-.05,-.12],stiletto:[0,-.44,0,-.2],balisong:[0,-.26,0,-.12],katana:[.07,-.62,0,-.3],gut:[0,-.35,0,-.16]},RBN=18,RBS=6;
 function bladeTrail(sh,o,col){let R=VM.rib;
   if(!R){const n=(RBN-1)*RBS+1,g=new THREE.BufferGeometry(),ix=[];g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*6),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*6),3));for(let i=0;i<n-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);g.setIndex(ix);
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.frustumCulled=false;m.castShadow=m.receiveShadow=false;camera.add(m);R=VM.rib={m,q:[],c:new THREE.Color(),n}}
   if(o<=.01){R.m.visible=false;R.q.length=0;return}
   const t=KTIP[sh]||KTIP.tac,k=VM.kpart,L=[];let c=k;while(c&&c!==camera){c.updateMatrix();L.push(c.matrix);c=c.parent}_m1.identity();for(let i=L.length-1;i>=0;i--)_m1.multiply(L[i]);
-  const a=_v1.set(0,t[0],t[1]).applyMatrix4(_m1).toArray(),b=_v1.set(0,t[2],t[3]).applyMatrix4(_m1).toArray();R.q.unshift([...a,...b]);if(R.q.length>RBN)R.q.length=RBN;
+  const a=_v1.set(0,t[0],t[1]).applyMatrix4(_m1).toArray(),b=_v1.set(0,t[2],t[3]).applyMatrix4(_m1).toArray();if(R.q.length&&P.knifeT>R.q[0][6])R.q.length=0;R.q.unshift([...a,...b,P.knifeT]);while(R.q.length>RBN||R.q.length>2&&R.q[R.q.length-1][6]-P.knifeT>.12)R.q.pop();
   const Q=R.q,P2=R.m.geometry.attributes.position,C2=R.m.geometry.attributes.color,K=Q.length-1;R.c.setHex(col);R.m.visible=K>0;if(K<1)return;
-  for(let i=0;i<R.n;i++){const u=Math.min(K-.0001,i/RBS),j=Math.floor(u),x=u-j,p0=Q[Math.max(0,j-1)],p1=Q[j],p2=Q[j+1],p3=Q[Math.min(K,j+2)],v=n=>.5*(2*p1[n]+(p2[n]-p0[n])*x+(2*p0[n]-5*p1[n]+4*p2[n]-p3[n])*x*x+(3*p1[n]-p0[n]-3*p2[n]+p3[n])*x*x*x),f=o*Math.pow(1-u/K,1.6);
-    P2.setXYZ(i*2,v(0),v(1),v(2));P2.setXYZ(i*2+1,v(3),v(4),v(5));C2.setXYZ(i*2,R.c.r*f*.48,R.c.g*f*.48,R.c.b*f*.48);C2.setXYZ(i*2+1,0,0,0)}
+  for(let i=0;i<R.n;i++){const u=Math.min(K-.0001,i/RBS),j=Math.floor(u),x=u-j,p0=Q[Math.max(0,j-1)],p1=Q[j],p2=Q[j+1],p3=Q[Math.min(K,j+2)],v=n=>.5*(2*p1[n]+(p2[n]-p0[n])*x+(2*p0[n]-5*p1[n]+4*p2[n]-p3[n])*x*x+(3*p1[n]-p0[n]-3*p2[n]+p3[n])*x*x*x),g=1-u/K,f=o*Math.pow(g,1.5),wd=.16+.34*g,ax=v(0),ay=v(1),az=v(2);
+    P2.setXYZ(i*2,ax,ay,az);P2.setXYZ(i*2+1,ax+(v(3)-ax)*wd,ay+(v(4)-ay)*wd,az+(v(5)-az)*wd);C2.setXYZ(i*2,R.c.r*f*.48,R.c.g*f*.48,R.c.b*f*.48);C2.setXYZ(i*2+1,0,0,0)}
   P2.needsUpdate=C2.needsUpdate=true}
 /* ---- rifle: where the left hand is through a reload ---- */
 const LG={hold:[-.040,-.050,-.240,.55,.0,-.80,.0,-1,.0],mag:[-.040,-.205,-.070,.22,.75,-.62,-.88,.10,-.35],off:[-.30,-.42,.20,.3,.6,-.6,-.8,.1,-.4],in:[-.17,-.30,.02,.3,.65,-.65,-.85,.1,-.4],bolt:[-.062,.074,.050,.78,.02,-.62,-.05,1,.0],pull:[-.052,.070,.118,.78,.02,-.62,-.05,1,.0]};
@@ -2404,7 +2407,7 @@ function burst(x,y,z,col,n){
 }
 function updateFx(dt){
   for(const t of tracers)if(t.life>0){t.life-=dt;t.m.material.opacity=Math.max(0,t.life/.07);if(t.life<=0)t.m.visible=false}
-  for(const s of sparks)if(s.life>0){s.life-=dt;s.vy-=12*dt;s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;if(s.life<=0)s.m.visible=false}
+  for(const s of sparks)if(s.life>0){s.life-=dt;s.vy-=12*dt;s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;const q=s.m.position.distanceTo(camera.position);s.m.scale.setScalar(Math.min(1,q*.22));s.m.visible=s.life>0&&q>.3}
   const k=1+Math.sin(performance.now()/180)*.08;for(const m of padMeshes)m.scale.set(k,1,k);
 }
 
@@ -2886,7 +2889,7 @@ function updZones(dt){
 }
 function boltHit(z){ZBEAM.position.set(z.x,z.y+13,z.z);ZBEAM.material.opacity=1;ZBEAM.visible=true;burst(z.x,z.y+.3,z.z,0xfff3b0,24);if(GX.rl)GX.bo={x:z.x,y:z.y+1,z:z.z,t:0};near(z.x,z.z,70,v=>{SFX.boom(.55*v);noise(.35,.5*v,4200,'highpass');P.shake=Math.max(P.shake,3*v*v)});addZone('ring',z.id,[z.x,z.y,z.z],{r:4});
   if(isHost()&&G.state==='play')foesIn(z,z.r,4,e=>hostDamage(z.id,e.id,65,false))}
-function decoyTick(z,dt){const p=z.pe,f=z.f;if(z.stop){p.vx=p.vz=0}const nx=p.x+p.vx*dt,nz=p.z+p.vz*dt;if(!z.stop){if(hitsWorld(nx,p.y,nz,1.8)&&hitsWorld(nx,p.y+STEP,nz,1.8))z.stop=1;else{p.x=nx;p.z=nz;const g=groundY(nx,p.y+.5,nz);if(g>-50)p.y+=clamp(g+.001-p.y,-9*dt,9*dt)}}
+function decoyTick(z,dt){const p=z.pe,f=z.f;if(z.stop){p.vx=p.vz=0}let nx=p.x+p.vx*dt,nz=p.z+p.vz*dt;const bk=(x,q)=>hitsWorld(x,p.y,q,1.8)&&hitsWorld(x,p.y+STEP,q,1.8);if(!z.stop){if(bk(nx,nz)){if(!bk(nx,p.z))nz=p.z;else if(!bk(p.x,nz))nx=p.x}if(bk(nx,nz))z.stop=1;else{p.x=nx;p.z=nz;const g=groundY(nx,p.y+.5,nz);if(g>-50)p.y+=clamp(g+.001-p.y,-9*dt,9*dt)}}
   p.rx=p.x;p.ry=p.y;p.rz=p.z;p.spd=z.stop?0:6.6;p.rvx=p.vx;p.rvz=p.vz;animEnt(p,p.model,dt);if(z.t>z.L-.12)burst(p.x,p.y+1,p.z,0x7dffc0,3)}
 function applyStt(m){const e=G.ents[m.id];if(!e)return;const mine=m.id===Net.myId,T=G.now+(+m.d||0);
   if(m.k==='abrk'){e.arm=0;e.armU=0;burst(mine?P.x:e.rx,(mine?P.y:e.ry)+1.1,mine?P.z:e.rz,0xb8a890,16);if(mine){noise(.2,.4,900,'bandpass');toast('돌갑옷이 깨졌습니다')}return}
@@ -3246,6 +3249,7 @@ function animEnt(e,m,dt){
     const kb=v===1?kn*(1-q):0;m.legL.rotation.set(-q*.25+kb*.25,0,-.12*q);m.legR.rotation.set(q*.45+kb*.15,0,.14*q);m.knL.rotation.x=-q*.5-kb*1.7;m.knR.rotation.x=-q*1.05-kb*1.6;return}
   if(!m.wasAlive){m.wasAlive=true;m.g.visible=true;m.sp.visible=m.tag;m.body.rotation.set(0,0,0);m.body.position.set(0,0,0);m.up.rotation.set(0,0,0);m.hd.rotation.set(0,0,0);m.arms.rotation.set(0,0,0);m.arms.position.set(0,.42,0);m.aL.rotation.set(0,0,0);m.eL.rotation.set(0,0,0);m.airA=m.land=m.dsh=m.slA=m.vyF=0;m.oy=e.ry;e.actK=null}
   if(e.invU>G.now)m.g.visible=ally(e)||Math.hypot(e.rx-camera.position.x,e.rz-camera.position.z)<3.5;else m.g.visible=true;
+  {const d=Math.hypot(e.rx-camera.position.x,e.rz-camera.position.z)+Math.max(0,Math.abs(e.ry+1.5-camera.position.y)-1.5);if(d<(e.dec?1:.35))m.g.visible=false;m.sp.visible=m.tag&&d>2.4}
   m.g.position.set(e.rx,e.ry,e.rz);m.g.rotation.y=e.ryaw;
   // vertical speed tells jumps and landings apart from stairs
   const vy=clamp((e.ry-m.oy)/Math.max(dt,.001),-20,20);m.oy=e.ry;m.vyF+=(vy-m.vyF)*ez(16);const air=Math.abs(m.vyF)>2.6||m.airA>.5&&Math.abs(m.vyF)>1.1;
